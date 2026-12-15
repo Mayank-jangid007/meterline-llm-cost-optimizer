@@ -5,7 +5,7 @@ your workload in plain English and see exactly what routing, caching, batching a
 cheaper model would save every month, with the math shown lever by lever.
 Built for the Credex Web Development Intern assignment (fictional company: Meterline).
 
-**Live:** DEPLOY_URL
+**Live:** https://meterline-llm-cost-optimizer.vercel.app
 **Demo video:** to be added before submission (walkthrough script in the repo history)
 
 ![Home](docs/screenshot-1.png)
