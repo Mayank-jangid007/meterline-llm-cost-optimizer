@@ -1,0 +1,253 @@
+"use client";
+// Meterline home: describe or enter workloads -> deterministic savings report.
+import { useEffect, useMemo, useState } from "react";
+import { MODELS, PROVIDERS, modelById } from "@/lib/models";
+import { analyse, fmtUSD, type Workload } from "@/lib/engine";
+import { encodeShare } from "@/lib/share";
+
+const uid = () => `w${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+const blank = (): Workload => ({ id: uid(), label: "Support chatbot", modelId: "claude-sonnet-5-5",
+  requestsPerMonth: 500000, avgInputTokens: 3000, avgOutputTokens: 600, taskType: "chat",
+  quality: "high", repeatedPrefixShare: 0.6, batchableShare: 0.1 });
+
+const PRESETS: { name: string; lines: Partial<Workload>[] }[] = [
+  { name: "Support chatbot", lines: [{ label: "Support chatbot", modelId: "claude-sonnet-5-5", requestsPerMonth: 500000, avgInputTokens: 3000, avgOutputTokens: 600, taskType: "chat", quality: "high", repeatedPrefixShare: 0.6, batchableShare: 0.1 }] },
+  { name: "Coding agent", lines: [{ label: "Coding agent", modelId: "claude-opus-5-5", requestsPerMonth: 120000, avgInputTokens: 25000, avgOutputTokens: 4000, taskType: "coding", quality: "frontier", repeatedPrefixShare: 0.7, batchableShare: 0.2 }] },
+  { name: "RAG + nightly jobs", lines: [
+    { label: "Docs RAG search", modelId: "gpt-6-1-terra", requestsPerMonth: 800000, avgInputTokens: 6000, avgOutputTokens: 800, taskType: "rag", quality: "standard", repeatedPrefixShare: 0.4, batchableShare: 0 },
+    { label: "Nightly summarization", modelId: "gemini-3-8-flash", requestsPerMonth: 90000, avgInputTokens: 12000, avgOutputTokens: 1500, taskType: "summarization", quality: "standard", repeatedPrefixShare: 0.2, batchableShare: 0.9 }] },
+];
+
+export default function Home() {
+  const [lines, setLines] = useState<Workload[]>([blank()]);
+  const [desc, setDesc] = useState("");
+  const [intakeNote, setIntakeNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [email, setEmail] = useState(""); const [company, setCompany] = useState("");
+  const [role, setRole] = useState(""); const [band, setBand] = useState("$1k–$10k/mo");
+  const [leadMsg, setLeadMsg] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  // Persist form state across reloads.
+  useEffect(() => { try { const s = localStorage.getItem("meterline-lines"); if (s) setLines(JSON.parse(s)); } catch {} }, []);
+  useEffect(() => { try { localStorage.setItem("meterline-lines", JSON.stringify(lines)); } catch {} }, [lines]);
+
+  const report = useMemo(() => analyse(lines), [lines]);
+  const shareId = encodeShare({ c: Math.round(report.current), o: Math.round(report.optimised),
+    s: Math.round(report.monthlySaving), p: Math.round(report.savingPct),
+    lines: report.lines.map((l) => ({ label: l.workload.label, model: l.recommended.name, saving: Math.round(l.saving) })) });
+  const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/r/${shareId}` : `/r/${shareId}`;
+
+  const set = (id: string, patch: Partial<Workload>) =>
+    setLines((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch } : l)));
+
+  async function runIntake() {
+    setBusy(true); setIntakeNote("");
+    try {
+      const r = await fetch("/api/intake", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text: desc }) });
+      const d = await r.json();
+      if (!r.ok) { setIntakeNote(d.error ?? "Something went wrong — use the manual form below."); return; }
+      setLines(d.workloads);
+      setIntakeNote(d.source === "llm"
+        ? "Filled by AI from your description. Fields marked “inferred” are guesses — check them before trusting the numbers."
+        : `Filled by the offline parser. ${d.note ?? ""} Fields marked “inferred” are guesses — check them.`);
+    } catch { setIntakeNote("Intake failed — the manual form below still works."); }
+    finally { setBusy(false); }
+  }
+
+  function importCsv(file: File) {
+    file.text().then((t) => {
+      const rows = t.trim().split("\n").slice(1).map((r) => r.split(",").map((c) => c.trim()));
+      const imported = rows.filter((r) => r.length >= 4).map((r) => ({ ...blank(), id: uid(),
+        label: r[0] || "Imported", modelId: MODELS.find((m) => m.name.toLowerCase() === (r[1] ?? "").toLowerCase())?.id ?? "claude-sonnet-5-5",
+        requestsPerMonth: Number(r[2]) || 100000, avgInputTokens: Number(r[3]) || 2000,
+        avgOutputTokens: Number(r[4]) || 500 }));
+      if (imported.length) setLines(imported);
+    });
+  }
+
+  function exportCsv() {
+    const rows = [["label", "current_model", "recommended", "current_usd", "optimised_usd", "saving_usd"],
+      ...report.lines.map((l) => [l.workload.label, modelById(l.workload.modelId).name, l.recommended.name,
+        l.current.toFixed(2), l.optimised.toFixed(2), l.saving.toFixed(2)])];
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([rows.map((r) => r.join(",")).join("\n")], { type: "text/csv" }));
+    a.download = "meterline-report.csv"; a.click();
+  }
+
+  async function submitLead(kind: "report" | "price-drop") {
+    setLeadMsg("Sending…");
+    const r = await fetch("/api/leads", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email, company, role, spendBand: band, kind, reportUrl: shareUrl,
+        monthlySaving: Math.round(report.monthlySaving) }) });
+    const d = await r.json().catch(() => ({}));
+    setLeadMsg(r.ok ? (kind === "price-drop" ? "Done — we will email you when prices drop." : "Done — your report link is saved" + (d.emailed ? " and emailed to you." : "."))
+      : (d.error ?? "Could not save. Try again."));
+  }
+
+  const maxLever = Math.max(1, ...report.levers.map((l) => l.saving));
+
+  return (
+    <main className="wrap">
+      <nav><div className="logo">Meter<span>line</span></div><span className="pill">Free · No login · Prices checked 15 Dec 2026</span></nav>
+      <h1>Your LLM bill is too high. <em>See by how much.</em></h1>
+      <p className="sub">Describe your workload in plain English, or enter it below. Meterline prices it across
+        18 models from 6 providers and shows exactly what routing, caching, batching and a cheaper model would save — with the math shown, no black box.</p>
+
+      <section className="card" aria-label="Describe your workload">
+        <h2 style={{ marginTop: 0 }}>1 · Describe it in plain English</h2>
+        <label htmlFor="desc">Example: “We run a support chatbot on Claude Sonnet, about 500k chats a month, long system prompt every time, quality matters.”</label>
+        <textarea id="desc" rows={3} value={desc} maxLength={2000} onChange={(e) => setDesc(e.target.value)}
+          placeholder="We use … for … about … requests a month…" />
+        <div className="row" style={{ marginTop: 12 }}>
+          <button onClick={runIntake} disabled={busy || desc.trim().length < 10}>{busy ? "Reading…" : "Fill the form for me"}</button>
+          <span className="muted small">or start from a preset:</span>
+          {PRESETS.map((p) => <button key={p.name} className="ghost small"
+            onClick={() => setLines(p.lines.map((l) => ({ ...blank(), ...l, id: uid() })))}>{p.name}</button>)}
+        </div>
+        {intakeNote && <p className="small" role="status" style={{ marginTop: 10 }}>{intakeNote}</p>}
+      </section>
+
+      <section aria-label="Workloads">
+        <h2>2 · Your workloads <span className="muted small">(saved in your browser, editable)</span></h2>
+        {lines.map((w) => (
+          <div className="card" key={w.id}>
+            <div className="row" style={{ justifyContent: "space-between" }}>
+              <strong>{w.label}</strong>
+              {lines.length > 1 && <button className="ghost small" onClick={() => setLines(lines.filter((l) => l.id !== w.id))}>Remove</button>}
+            </div>
+            <div className="grid g3">
+              <div><label>Label</label><input value={w.label} onChange={(e) => set(w.id, { label: e.target.value })} /></div>
+              <div><label>Current model{w.inferred?.includes("modelId") && <span className="tag inferred">inferred</span>}</label>
+                <select value={w.modelId} onChange={(e) => set(w.id, { modelId: e.target.value })}>
+                  {PROVIDERS.map((p) => <optgroup key={p} label={p}>
+                    {MODELS.filter((m) => m.provider === p).map((m) =>
+                      <option key={m.id} value={m.id}>{m.name} — ${m.input}/${m.output} per 1M</option>)}
+                  </optgroup>)}
+                </select></div>
+              <div><label>Task type</label>
+                <select value={w.taskType} onChange={(e) => set(w.id, { taskType: e.target.value as Workload["taskType"] })}>
+                  {["chat", "coding", "rag", "classification", "summarization", "agents", "other"].map((t) => <option key={t}>{t}</option>)}
+                </select></div>
+              <div><label>Requests / month{w.inferred?.includes("requestsPerMonth") && <span className="tag inferred">inferred</span>}</label>
+                <input type="number" min={1} value={w.requestsPerMonth} onChange={(e) => set(w.id, { requestsPerMonth: Number(e.target.value) })} /></div>
+              <div><label>Avg input tokens{w.inferred?.includes("avgInputTokens") && <span className="tag inferred">inferred</span>}</label>
+                <input type="number" min={1} value={w.avgInputTokens} onChange={(e) => set(w.id, { avgInputTokens: Number(e.target.value) })} /></div>
+              <div><label>Avg output tokens{w.inferred?.includes("avgOutputTokens") && <span className="tag inferred">inferred</span>}</label>
+                <input type="number" min={1} value={w.avgOutputTokens} onChange={(e) => set(w.id, { avgOutputTokens: Number(e.target.value) })} /></div>
+              <div><label>Quality needed</label>
+                <select value={w.quality} onChange={(e) => set(w.id, { quality: e.target.value as Workload["quality"] })}>
+                  <option value="frontier">Frontier — best available</option>
+                  <option value="high">High</option><option value="standard">Standard</option>
+                  <option value="basic">Basic — simple tasks</option>
+                </select></div>
+              <div><label>Repeated prompt share: {Math.round(w.repeatedPrefixShare * 100)}%</label>
+                <input type="range" min={0} max={100} value={w.repeatedPrefixShare * 100}
+                  onChange={(e) => set(w.id, { repeatedPrefixShare: Number(e.target.value) / 100 })} /></div>
+              <div><label>Can wait 24h (batch): {Math.round(w.batchableShare * 100)}%</label>
+                <input type="range" min={0} max={100} value={w.batchableShare * 100}
+                  onChange={(e) => set(w.id, { batchableShare: Number(e.target.value) / 100 })} /></div>
+            </div>
+          </div>
+        ))}
+        <div className="row">
+          <button className="ghost" onClick={() => setLines([...lines, blank()])}>+ Add workload</button>
+          <label className="ghost small" style={{ border: "1px solid var(--line)", borderRadius: 10, padding: "8px 14px", cursor: "pointer", margin: 0 }}>
+            Import usage CSV
+            <input type="file" accept=".csv" hidden onChange={(e) => e.target.files?.[0] && importCsv(e.target.files[0])} />
+          </label>
+          <span className="muted small">CSV columns: label, model name, requests/month, input tokens, output tokens</span>
+        </div>
+      </section>
+
+      <section aria-label="Results">
+        <h2>3 · Your savings report</h2>
+        <div className="grid g3">
+          <div className="card"><div className="muted small">Current monthly spend</div>
+            <div className="big strike">{fmtUSD(report.current)}</div></div>
+          <div className="card"><div className="muted small">Optimised monthly spend</div>
+            <div className="big green">{fmtUSD(report.optimised)}</div></div>
+          <div className="card"><div className="muted small">You save</div>
+            <div className="big green">{fmtUSD(report.monthlySaving)}/mo</div>
+            <div className="muted">{fmtUSD(report.annualSaving)} a year · {report.savingPct.toFixed(0)}% cut</div></div>
+        </div>
+
+        <div className="card">
+          <strong>Where the saving comes from</strong>
+          <p className="muted small">Levers apply one after another to the remaining cost, so nothing is counted twice.</p>
+          {report.levers.map((l) => (
+            <div key={l.key} style={{ margin: "12px 0" }}>
+              <div className="row" style={{ justifyContent: "space-between" }}>
+                <span>{l.label}</span><strong className="green">−{fmtUSD(l.saving)}/mo</strong></div>
+              <div className="bar" role="img" aria-label={`${l.label} saves ${fmtUSD(l.saving)} per month`}>
+                <i style={{ width: `${Math.max(1, (l.saving / maxLever) * 100)}%` }} /></div>
+            </div>
+          ))}
+        </div>
+
+        {report.lines.map((l) => (
+          <div className="card" key={l.workload.id}>
+            <div className="row" style={{ justifyContent: "space-between" }}>
+              <strong>{l.workload.label}</strong>
+              <span>{fmtUSD(l.current)} → <strong className="green">{fmtUSD(l.optimised)}/mo</strong></span></div>
+            <p style={{ margin: "8px 0" }}>{l.reason}</p>
+            <table><thead><tr><th>Cheapest models meeting your quality bar</th><th>List cost/mo</th></tr></thead>
+              <tbody>{l.top3.map((t) => <tr key={t.model.id}>
+                <td>{t.model.name} <span className="muted">({t.model.provider})</span>{t.model.id === l.recommended.id && <span className="tag">recommended</span>}</td>
+                <td>{fmtUSD(t.monthly)}</td></tr>)}</tbody></table>
+            <details style={{ marginTop: 10 }}><summary>Lever-by-lever math</summary>
+              {l.levers.map((lv) => <p key={lv.key} className="small" style={{ margin: "6px 0" }}>
+                <strong>{lv.label}: −{fmtUSD(lv.saving)}</strong> — {lv.detail}</p>)}
+            </details>
+          </div>
+        ))}
+
+        {report.verdict === "meterline" && (
+          <div className="card cta"><strong className="big green">Save {fmtUSD(report.monthlySaving)} every month with Meterline</strong>
+            <p>That is over $1,000/mo on the table. Meterline committed capacity takes a flat 20% off list,
+              and we handle routing, caching and batching for you. Leave your email and we will send this report
+              plus a migration plan.</p></div>)}
+        {report.verdict === "honest-small" && (
+          <div className="card"><strong>Honest answer: your setup is already efficient.</strong>
+            <p className="muted">The total saving we can find is under $50/mo, so switching anything for cost alone
+              is probably not worth your time. Want a heads-up when model prices drop instead?</p></div>)}
+        {report.verdict === "already-efficient" && (
+          <div className="card"><strong>Worth doing, no platform needed.</strong>
+            <p className="muted">The savings above come from model choice, caching and batching you can set up yourself.
+              Save the report below and work through the lever list.</p></div>)}
+
+        <div className="card">
+          <strong>{report.verdict === "honest-small" ? "Get price-drop alerts" : "Email me this report"}</strong>
+          <div className="grid g2">
+            <div><label>Email *</label><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" /></div>
+            <div><label>Company (optional)</label><input value={company} onChange={(e) => setCompany(e.target.value)} /></div>
+            <div><label>Role (optional)</label><input value={role} onChange={(e) => setRole(e.target.value)} /></div>
+            <div><label>Monthly AI spend</label>
+              <select value={band} onChange={(e) => setBand(e.target.value)}>
+                {["Under $1k/mo", "$1k–$10k/mo", "$10k–$50k/mo", "Over $50k/mo"].map((b) => <option key={b}>{b}</option>)}
+              </select></div>
+          </div>
+          <div className="row" style={{ marginTop: 14 }}>
+            <button onClick={() => submitLead(report.verdict === "honest-small" ? "price-drop" : "report")}>
+              {report.verdict === "honest-small" ? "Alert me on price drops" : "Send my report"}</button>
+            <button className="ghost" onClick={() => { navigator.clipboard?.writeText(shareUrl); setCopied(true); }}>
+              {copied ? "Share link copied ✓" : "Copy shareable result link"}</button>
+            <button className="ghost" onClick={exportCsv}>Download CSV</button>
+            <a className="small" target="_blank" rel="noreferrer"
+              href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`I could cut my LLM bill by ${fmtUSD(report.monthlySaving)}/mo (${report.savingPct.toFixed(0)}%). Checked free on Meterline:`)}&url=${encodeURIComponent(shareUrl)}`}>
+              Share on X</a>
+          </div>
+          {leadMsg && <p className="small" role="status" style={{ marginTop: 10 }}>{leadMsg}</p>}
+          <p className="muted small" style={{ marginTop: 8 }}>Share links contain only the savings summary — never your email or company.</p>
+        </div>
+      </section>
+
+      <footer>
+        Meterline is a fictional company built for a take-home assignment. Prices are public list prices checked
+        15 Dec 2026 (see PRICING_SOURCES.md in the repo); estimates, not quotes. The 20% committed-capacity
+        discount is an assumption stated in the open, exactly as the brief asked.
+      </footer>
+    </main>
+  );
+}
