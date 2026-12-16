@@ -23,29 +23,47 @@ export async function POST(req: NextRequest) {
   const text = typeof body?.text === "string" ? body.text.slice(0, 2000) : "";
   if (text.trim().length < 10) return NextResponse.json({ error: "Describe your workload in a sentence or two." }, { status: 400 });
 
-  const key = process.env.GEMINI_API_KEY;
+  const rawKey = process.env.GEMINI_API_KEY?.trim();
+  // A placeholder value is not a key — treat it as unconfigured, not as a
+  // budget problem.
+  const key = rawKey && rawKey !== "REPLACE_WITH_REAL_GEMINI_API_KEY" ? rawKey : undefined;
   const today = new Date().toISOString().slice(0, 10);
   if (daySpend.day !== today) daySpend = { day: today, usd: 0 };
+  const capReached = daySpend.usd >= CAP;
 
-  if (key && daySpend.usd < CAP) {
+  if (key && !capReached) {
     try {
       const model = process.env.GEMINI_MODEL ?? "gemini-3.8-flash";
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
         { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key },
           body: JSON.stringify({ contents: [{ parts: [{ text: `${INTAKE_PROMPT}\n\nDescription: ${text}` }] }],
-            generationConfig: { responseMimeType: "application/json", maxOutputTokens: 800 } }),
+            // Thinking tokens count against the output budget on current
+            // Flash models; 800 was small enough to truncate the JSON.
+            generationConfig: { responseMimeType: "application/json", maxOutputTokens: 4096 } }),
           signal: AbortSignal.timeout(15000) });
       if (res.ok) {
         const data = await res.json();
-        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+        const parts = data?.candidates?.[0]?.content?.parts ?? [];
+        const raw = parts.map((p: { text?: string }) => p.text ?? "").join("");
         const workloads = validateWorkloads(extractJson(raw));
         daySpend.usd += 0.002; // conservative per-call estimate against the cap
         if (workloads.length) return NextResponse.json({ workloads, source: "llm" });
+        console.error("intake: Gemini returned no usable workloads");
+      } else {
+        // Log status only — never the key or the request body.
+        console.error(`intake: Gemini HTTP ${res.status}`);
       }
-    } catch { /* fall through to rule parser */ }
+    } catch (err) {
+      console.error("intake: Gemini call failed", err instanceof Error ? err.name : "unknown");
+    }
+    // Key present and cap not reached, but the call failed: say that,
+    // do not claim the daily budget was reached.
+    return NextResponse.json({ workloads: ruleParse(text), source: "rules",
+      note: "AI intake is unavailable right now, used the offline parser." });
   }
-  // Cap reached or no key: manual/rule path still works, and we say so.
   return NextResponse.json({ workloads: ruleParse(text), source: "rules",
-    note: key ? "Daily AI budget reached, used the offline parser." : "Offline parser (no LLM key configured on this deployment)." });
+    note: capReached
+      ? "Daily AI budget reached, used the offline parser."
+      : "Offline parser (no LLM key configured on this deployment)." });
 }
