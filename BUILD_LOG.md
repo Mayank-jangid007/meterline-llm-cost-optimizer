@@ -13,11 +13,13 @@
 - Tomorrow: Add Gemini key, do 3 customer conversations, record demo video, polish UI.
 
 ## Day 2 — 16 Dec 2026
-- Hours worked: 0
-- Shipped today: Nothing yet.
-- Learned: —
-- Stuck on: —
-- Tomorrow: Customer conversations + demo video.
+- Hours worked: 1
+- Shipped today: Verified Gemini English intake end-to-end in code (server-side
+  GEMINI_API_KEY, structured JSON validated/clamped, labelled offline fallback,
+  rate limit + $5/day cap); live deployment still needs the key added in Vercel.
+- Learned: Fallback must be labelled honestly, never presented as LLM output.
+- Stuck on: GEMINI_API_KEY not yet set on Vercel production.
+- Tomorrow: Add key, customer conversations + demo video.
 
 ## Day 3 — 17 Dec 2026
 - Hours worked: 0
