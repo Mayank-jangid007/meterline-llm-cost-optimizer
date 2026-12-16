@@ -1,8 +1,9 @@
 # Pricing sources
 
-All prices USD per 1M tokens (input / output), checked **15 Dec 2026** against
-provider pricing pages and cross-checked with independent trackers read the same day.
-Cached-input price is the provider's cache-read rate where published, else 10% of input.
+Prices are USD per 1M tokens, input / output. I checked them on **15 Dec 2026**
+against provider pricing pages, then cross-checked with independent trackers read
+the same day, because providers and trackers don't always agree. Cached-input is
+the provider's cache-read rate where they publish one, otherwise 10% of input.
 
 | Provider | Model | Input | Output | Cached | Official source |
 |---|---|---|---|---|---|
@@ -25,8 +26,10 @@ Cached-input price is the provider's cache-read rate where published, else 10% o
 | Groq (open-weight) | GPT-OSS 120B | 0.15 | 0.60 | 0.015 | https://groq.com/pricing |
 | Groq (open-weight) | Llama 4 Scout | 0.10 | 0.30 | 0.01 | https://groq.com/pricing |
 
-Notes: Gemini 3.8 Flash is an introductory price through 31 Dec 2026 (doubles 1 Jan 2027).
-DeepSeek peak rates are used so estimates stay conservative; off-peak is half.
-Claude Haiku 5.5 rate applies to prompts up to 100K tokens.
-Batch APIs are modelled at the standard 50% discount. Meterline's 20% committed-capacity
-discount is an assumption from the brief, not a provider price.
+Some notes so these numbers don't mislead anyone. Gemini 3.8 Flash is an
+introductory price through 31 Dec 2026 and doubles on 1 Jan 2027, so reports run
+in January will look different. DeepSeek uses peak rates, deliberately, to keep
+estimates conservative; off-peak is half. The Claude Haiku 5.5 rate only applies
+to prompts up to 100K tokens. Batch APIs are modelled at the standard 50%
+discount. And Meterline's 20% committed-capacity discount is an assumption from
+the brief, not a provider price.

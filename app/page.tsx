@@ -1,5 +1,6 @@
 "use client";
-// Meterline home: describe or enter workloads -> deterministic savings report.
+// Home page: describe a workload or type it in, get the savings report.
+// All the math happens here in the browser via lib/engine.ts.
 import { useEffect, useMemo, useState } from "react";
 import { MODELS, PROVIDERS, modelById } from "@/lib/models";
 import { analyse, fmtUSD, type Workload } from "@/lib/engine";
@@ -28,7 +29,7 @@ export default function Home() {
   const [leadMsg, setLeadMsg] = useState("");
   const [copied, setCopied] = useState(false);
 
-  // Persist form state across reloads.
+  // Keep the form across reloads. Losing typed token counts is annoying.
   useEffect(() => { try { const s = localStorage.getItem("meterline-lines"); if (s) setLines(JSON.parse(s)); } catch {} }, []);
   useEffect(() => { try { localStorage.setItem("meterline-lines", JSON.stringify(lines)); } catch {} }, [lines]);
 

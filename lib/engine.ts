@@ -1,6 +1,6 @@
-// Deterministic cost engine. No LLM anywhere near the math.
-// Levers apply SEQUENTIALLY to the remaining cost, so savings can never
-// double-count: each lever's saving = cost before it - cost after it.
+// The cost engine. Deterministic, and no LLM anywhere near the math.
+// Levers apply one after another to whatever cost is left, so a dollar
+// can't be saved twice. Each lever's saving is cost before minus cost after.
 import { MODELS, modelById, type ModelInfo, type Tier } from "./models.ts";
 
 export type TaskType = "chat" | "coding" | "rag" | "classification" | "summarization" | "agents" | "other";
@@ -28,7 +28,7 @@ export interface Report {
   levers: LeverResult[]; verdict: "meterline" | "honest-small" | "already-efficient";
 }
 
-// Plain monthly cost of one workload on one model.
+// What one workload costs per month on one model. Nothing clever.
 export function monthlyCost(w: Workload, m: ModelInfo, opts: { cacheShare?: number; batchShare?: number } = {}) {
   const inTok = (w.requestsPerMonth * w.avgInputTokens) / 1e6;
   const outTok = (w.requestsPerMonth * w.avgOutputTokens) / 1e6;
@@ -38,7 +38,7 @@ export function monthlyCost(w: Workload, m: ModelInfo, opts: { cacheShare?: numb
   return total * (1 - 0.5 * (opts.batchShare ?? 0)); // batch API = 50% off that share
 }
 
-// Cheapest model meeting the quality tier for this workload's token mix.
+// Cheapest model that still meets the quality bar for this token mix.
 export function cheapestMeeting(w: Workload, minTier: Tier): ModelInfo {
   const ok = MODELS.filter((m) => m.tier >= minTier);
   return ok.sort((a, b) => monthlyCost(w, a) - monthlyCost(w, b))[0];
@@ -50,10 +50,10 @@ export function analyseLine(w: Workload): LineResult {
   const currentModel = modelById(w.modelId);
   const needTier = QUALITY_TIER[w.quality];
   const recommended = cheapestMeeting(w, needTier);
-  const routedModel = cheapestMeeting(w, 2); // easy requests go to a tier-2+ model
+  const routedModel = cheapestMeeting(w, 2); // easy requests can go small
   const easy = ROUTING_EASY_SHARE[w.quality];
 
-  // Sequential pipeline. `cost` only ever moves down; each delta is one lever.
+  // Run the levers in order. `cost` only moves down, each drop is one lever.
   let cost = monthlyCost(w, currentModel);
   const current = cost;
   const levers: LeverResult[] = [];
@@ -63,31 +63,30 @@ export function analyseLine(w: Workload): LineResult {
     cost = Math.min(cost, next);
   };
 
-  // 1) Routing: easy share of requests to a small model (split stated openly).
+  // 1) Routing. Easy share goes to a small model. The split is stated in the UI.
   step("routing", "Model routing",
     (1 - easy) * monthlyCost(w, currentModel) + easy * monthlyCost(w, routedModel),
     `${Math.round(easy * 100)}% of requests look easy and route to ${routedModel.name}; the rest stay put.`);
 
-  // 2) Downgrade: the non-routed share moves to the cheapest model that still
-  //    meets the stated quality tier.
+  // 2) Downgrade what's left to the cheapest model that meets the quality bar.
   step("downgrade", "Model downgrade",
     (1 - easy) * monthlyCost(w, recommended) + easy * monthlyCost(w, routedModel),
     `${currentModel.name} → ${recommended.name} still meets your "${w.quality}" quality bar.`);
 
-  // 3) Prompt caching on the repeated-prefix share of input tokens.
+  // 3) Caching, but only on the repeated part of the prompt.
   step("caching", "Prompt caching",
     (1 - easy) * monthlyCost(w, recommended, { cacheShare: w.repeatedPrefixShare }) +
     easy * monthlyCost(w, routedModel, { cacheShare: w.repeatedPrefixShare }),
     `${Math.round(w.repeatedPrefixShare * 100)}% of your input repeats every call, so it bills at the cached rate.`);
 
-  // 4) Batch pricing (50% off) on the share that can wait up to 24 hours.
+  // 4) Batch pricing, 50% off the share that can wait up to 24 hours.
   step("batch", "Batch pricing",
     ((1 - easy) * monthlyCost(w, recommended, { cacheShare: w.repeatedPrefixShare }) +
      easy * monthlyCost(w, routedModel, { cacheShare: w.repeatedPrefixShare })) *
     (1 - 0.5 * w.batchableShare),
     `${Math.round(w.batchableShare * 100)}% of requests can wait up to 24h and qualify for 50% batch pricing.`);
 
-  // 5) Meterline committed-capacity discount: flat 20% off list, stated openly.
+  // 5) Meterline capacity discount. Flat 20% off list, stated openly in the report.
   step("meterline", "Meterline committed capacity", cost * 0.8,
     "Flat 20% off list price for committed monthly capacity through Meterline.");
 

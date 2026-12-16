@@ -1,6 +1,6 @@
-// POST /api/leads — lead capture stored in Vercel Blob (real backend).
-// If no Blob token is configured the lead is logged server-side and the
-// response says so honestly. Optional Resend email with the report link.
+// POST /api/leads: stores the lead in Vercel Blob.
+// If no Blob token is configured, the lead only gets logged server-side
+// and the response says so. No fake success. Resend report email is optional.
 import { NextRequest, NextResponse } from "next/server";
 
 const hits = new Map<string, number[]>();
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
           html: `<p>Thanks for using Meterline.</p><p>Your report: <a href="${lead.reportUrl}">${lead.reportUrl}</a></p>` }),
       });
       emailed = r.ok;
-    } catch { /* email is best-effort */ }
+    } catch { /* email is best-effort, lead is already saved */ }
   }
   return NextResponse.json({ ok: true, stored, emailed });
 }

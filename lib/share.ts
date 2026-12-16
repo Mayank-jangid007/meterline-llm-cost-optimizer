@@ -1,6 +1,5 @@
-// Shareable results: the report summary is encoded in the URL itself
-// (base64url JSON), so a shared link works with no database and contains
-// no email/company data by construction.
+// Share links carry the report summary in the URL itself (base64url JSON).
+// No database needed, and there's no email/company data in there to leak.
 export interface ShareData { c: number; o: number; s: number; p: number; lines: { label: string; model: string; saving: number }[] }
 export function encodeShare(d: ShareData): string {
   const json = JSON.stringify(d);

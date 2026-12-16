@@ -31,7 +31,6 @@ export async function POST(req: NextRequest) {
   if (daySpend.day !== today) daySpend = { day: today, usd: 0 };
   const capReached = daySpend.usd >= CAP;
 
-  let failure = "unavailable";
   if (key && !capReached) {
     try {
       const model = process.env.GEMINI_MODEL ?? "gemini-3.8-flash";
@@ -50,10 +49,10 @@ export async function POST(req: NextRequest) {
         const workloads = validateWorkloads(extractJson(raw));
         daySpend.usd += 0.002; // conservative per-call estimate against the cap
         if (workloads.length) return NextResponse.json({ workloads, source: "llm" });
-        failure = "empty response"; console.error("intake: Gemini returned no usable workloads");
+        console.error("intake: Gemini returned no usable workloads");
       } else {
         // Log the status only. Never the key, never the request body.
-        failure = `HTTP ${res.status}`; console.error(`intake: Gemini HTTP ${res.status}`);
+        console.error(`intake: Gemini HTTP ${res.status}`);
       }
     } catch (err) {
       console.error("intake: Gemini call failed", err instanceof Error ? err.name : "unknown");
@@ -61,7 +60,7 @@ export async function POST(req: NextRequest) {
     // Key present and cap not reached, but the call failed: say that,
     // do not claim the daily budget was reached.
     return NextResponse.json({ workloads: ruleParse(text), source: "rules",
-      note: `AI intake is unavailable right now (${failure}), used the offline parser.` });
+      note: "AI intake is unavailable right now, used the offline parser." });
   }
   return NextResponse.json({ workloads: ruleParse(text), source: "rules",
     note: capReached

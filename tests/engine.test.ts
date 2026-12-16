@@ -9,7 +9,7 @@ const w = (p: Partial<Workload> = {}): Workload => ({ id: "t", label: "T", model
 
 test("monthly cost math: tokens x price per 1M", () => {
   const m = modelById("claude-sonnet-5-5"); // $2 in / $10 out
-  // 500k * 3000 = 1500M in -> $3000 ; 500k*600=300M out -> $3000
+  // 500k requests: 1500M input tokens = $3000, 300M output = $3000
   assert.equal(monthlyCost(w(), m), 6000);
 });
 test("caching only discounts the repeated share of input", () => {

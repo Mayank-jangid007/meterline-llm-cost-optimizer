@@ -1,4 +1,4 @@
-// Dynamically generated Open Graph image showing the savings.
+// OG image for share links, drawn per link with the savings figure.
 import { ImageResponse } from "next/og";
 import { decodeShare } from "@/lib/share";
 export const size = { width: 1200, height: 630 };

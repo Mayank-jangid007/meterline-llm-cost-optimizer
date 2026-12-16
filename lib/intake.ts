@@ -1,6 +1,6 @@
-// Plain-English intake: schema validation for LLM output + a deterministic
-// rule-based fallback parser used when no LLM key is configured or the LLM
-// call fails. The UI always labels which path produced the fields.
+// Plain-English intake. Validates whatever the LLM returns, and holds the
+// rule-based fallback for when there's no key or the call fails. The UI
+// always says which path filled the form.
 import { MODELS } from "./models.ts";
 import type { Workload, TaskType, Quality } from "./engine.ts";
 
@@ -8,7 +8,8 @@ const TASKS: TaskType[] = ["chat", "coding", "rag", "classification", "summariza
 const QUALITIES: Quality[] = ["frontier", "high", "standard", "basic"];
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
-// Validate anything (LLM JSON or form state) into safe Workload objects.
+// Turn anything (LLM JSON, form state) into safe Workload objects.
+// Clamp first, trust later. Actually, never trust.
 export function validateWorkloads(raw: unknown): Workload[] {
   if (!Array.isArray(raw)) return [];
   const out: Workload[] = [];
@@ -34,7 +35,7 @@ export function validateWorkloads(raw: unknown): Workload[] {
   return out;
 }
 
-// Extract the first JSON array/object from LLM text (tolerates code fences).
+// Pull the first JSON array/object out of LLM text. Code fences tolerated.
 export function extractJson(text: string): unknown {
   const cleaned = text.replace(/```json|```/g, "").trim();
   const start = Math.min(...["[", "{"].map((c) => { const i = cleaned.indexOf(c); return i === -1 ? 1e9 : i; }));
@@ -68,7 +69,7 @@ function parseCount(s: string): number | null {
   return n;
 }
 
-// Rule-based fallback: good enough for typical descriptions, fully offline.
+// Rule-based fallback. Good enough for typical descriptions, fully offline.
 export function ruleParse(text: string): Workload[] {
   const inferred: string[] = [];
   const model = MODEL_HINTS.find(([re]) => re.test(text))?.[1] ?? "claude-sonnet-5-5";

@@ -1,8 +1,11 @@
 # Customer conversations
 
-**Status: not done yet — honestly.** The brief requires 3 real 10–15 minute conversations
-and says invented interviews are instant rejection, so this file will only be filled with
-real conversations. Plan before submission: talk to (1) an indie hacker paying for a
-chatbot API, (2) a developer at a small SaaS with a RAG feature, (3) someone running
-nightly batch LLM jobs. For each: role/company stage/monthly spend, 3+ direct quotes,
-one surprise, and one product change it caused. Template is ready; conversations pending.
+Not done yet. Saying that plainly because the brief asks for 3 real 10-15 minute
+conversations and treats invented interviews as instant rejection, so this file
+stays empty until I've actually had them.
+
+Who I'm planning to talk to before submitting: an indie hacker paying for a
+chatbot API, a developer at a small SaaS running a RAG feature, and someone with
+nightly batch LLM jobs. For each one I'll write down their role, company stage and
+rough monthly spend, a few direct quotes, one thing that surprised me, and one
+change it caused in the product. Template's ready. The conversations aren't.

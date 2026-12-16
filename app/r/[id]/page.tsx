@@ -1,5 +1,5 @@
-// Public shareable result. Contains only the savings summary — the encoded
-// payload has no email/company fields at all.
+// Public share page. Only the savings summary is in the link; the encoded
+// payload has no email or company fields to leak.
 import type { Metadata } from "next";
 import { decodeShare } from "@/lib/share";
 
