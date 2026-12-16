@@ -48,6 +48,14 @@ Env vars: `GEMINI_API_KEY` (true LLM intake), `BLOB_READ_WRITE_TOKEN` (lead stor
 5. **Honest small-savings verdict** — trust and price-drop list over forced conversion.
 6. **Plain CSS, no framework** — small bundle, fast mobile Lighthouse, fewer moving parts.
 
+## Honest status (16 Dec 2026)
+- Gemini intake code is ready server-side; until `GEMINI_API_KEY` is added in Vercel,
+  the live site uses the labelled offline rule parser (never presented as AI output).
+- Lead capture code stores to Vercel Blob when `BLOB_READ_WRITE_TOKEN` is linked;
+  until then leads are only logged server-side and the API response says `stored:"log"`.
+- Images above are summary cards, not device screenshots yet.
+- Demo video and 3 customer conversations are still to do before submission.
+
 ## Docs
 ARCHITECTURE · BUILD_LOG · DEVLOG · RETRO · TESTS · PRICING_SOURCES · MODEL_TIERS ·
 PROMPTS · GTM · UNIT_ECONOMICS · CUSTOMER_CONVERSATIONS · LANDING_COPY · METRICS

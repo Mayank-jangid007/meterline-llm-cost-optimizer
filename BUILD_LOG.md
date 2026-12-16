@@ -19,7 +19,9 @@
   rate limit + $5/day cap); live deployment still needs the key added in Vercel.
 - Learned: Fallback must be labelled honestly, never presented as LLM output.
 - Stuck on: GEMINI_API_KEY not yet set on Vercel production.
-- Tomorrow: Add key, customer conversations + demo video.
+- Also: README now lists honest status (Gemini key + Blob link pending on Vercel,
+  summary-card images instead of real screenshots, demo video + customer talks pending).
+- Tomorrow: Add key, link Blob, real screenshots, customer conversations + demo video.
 
 ## Day 3 — 17 Dec 2026
 - Hours worked: 0
