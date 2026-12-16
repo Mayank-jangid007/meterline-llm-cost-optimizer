@@ -1,7 +1,7 @@
-// POST /api/intake — plain-English workload description -> structured JSON.
-// Uses Gemini server-side when GEMINI_API_KEY is set; otherwise (or on any
-// failure) falls back to the deterministic rule parser. Abuse guards:
-// max input length, per-IP rate limit, hard daily LLM spend cap.
+// POST /api/intake: plain-English description in, structured JSON out.
+// Gemini runs server-side when the key is set. No key, or anything goes
+// wrong, and the rule parser answers instead. Guards: input length cap,
+// per-IP rate limit, hard daily spend cap so nobody can run up a bill.
 import { NextRequest, NextResponse } from "next/server";
 import { INTAKE_PROMPT, extractJson, ruleParse, validateWorkloads } from "@/lib/intake";
 
@@ -24,13 +24,14 @@ export async function POST(req: NextRequest) {
   if (text.trim().length < 10) return NextResponse.json({ error: "Describe your workload in a sentence or two." }, { status: 400 });
 
   const rawKey = process.env.GEMINI_API_KEY?.trim();
-  // A placeholder value is not a key — treat it as unconfigured, not as a
-  // budget problem.
+  // A placeholder isn't a key. Treat it as unconfigured, not as a
+  // budget problem, or the UI blames the wrong thing.
   const key = rawKey && rawKey !== "REPLACE_WITH_REAL_GEMINI_API_KEY" ? rawKey : undefined;
   const today = new Date().toISOString().slice(0, 10);
   if (daySpend.day !== today) daySpend = { day: today, usd: 0 };
   const capReached = daySpend.usd >= CAP;
 
+  let failure = "unavailable";
   if (key && !capReached) {
     try {
       const model = process.env.GEMINI_MODEL ?? "gemini-3.8-flash";
@@ -49,10 +50,10 @@ export async function POST(req: NextRequest) {
         const workloads = validateWorkloads(extractJson(raw));
         daySpend.usd += 0.002; // conservative per-call estimate against the cap
         if (workloads.length) return NextResponse.json({ workloads, source: "llm" });
-        console.error("intake: Gemini returned no usable workloads");
+        failure = "empty response"; console.error("intake: Gemini returned no usable workloads");
       } else {
-        // Log status only — never the key or the request body.
-        console.error(`intake: Gemini HTTP ${res.status}`);
+        // Log the status only. Never the key, never the request body.
+        failure = `HTTP ${res.status}`; console.error(`intake: Gemini HTTP ${res.status}`);
       }
     } catch (err) {
       console.error("intake: Gemini call failed", err instanceof Error ? err.name : "unknown");
@@ -60,7 +61,7 @@ export async function POST(req: NextRequest) {
     // Key present and cap not reached, but the call failed: say that,
     // do not claim the daily budget was reached.
     return NextResponse.json({ workloads: ruleParse(text), source: "rules",
-      note: "AI intake is unavailable right now, used the offline parser." });
+      note: `AI intake is unavailable right now (${failure}), used the offline parser.` });
   }
   return NextResponse.json({ workloads: ruleParse(text), source: "rules",
     note: capReached
