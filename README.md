@@ -55,7 +55,9 @@ short answer, 3 checks a minute). Embeddable widget: one script tag drops a
 mini-estimator into any blog post, running the same engine in an iframe.
 Usage CSV import was already in.
 
-Email capture stores to Vercel Blob, with an optional report email through Resend
+Email capture stores to Supabase (Postgres) when configured, falling back to
+Vercel Blob — on the live deployment today it is Blob, until the Supabase keys
+are added. Optional report email through Resend
 and rate limits per IP. Share links carry only the savings summary in the URL
 itself. Your email and company name aren't in there, by construction, and the OG
 image is generated per link.
@@ -65,12 +67,20 @@ image is generated per link.
 ```bash
 npm install
 cp .env.example .env.local   # optional, the app runs with none of these set
-npm run dev
+npm run dev                  # http://localhost:3000
 npm test                     # 24 tests
+npm run build                # production build
 ```
 
-Env vars: `GEMINI_API_KEY` for the real LLM intake, `BLOB_READ_WRITE_TOKEN` for
-lead storage, `RESEND_API_KEY` + `LEAD_FROM_EMAIL` for the report email, and
+Deploy: push to GitHub and import the repo on Vercel (framework preset
+Next.js, no build settings to change), or run `npx vercel --prod`. Set the
+env vars below in the Vercel project for Production. Pushes to `main`
+auto-deploy once the project is connected.
+
+Env vars: `GEMINI_API_KEY` for the real LLM intake, `SUPABASE_URL` +
+`SUPABASE_SERVICE_ROLE_KEY` for lead storage in a Supabase `leads` table
+(preferred when set), `BLOB_READ_WRITE_TOKEN` for the Blob fallback,
+`RESEND_API_KEY` + `LEAD_FROM_EMAIL` for the report email, and
 `LLM_DAILY_CAP_USD` (defaults to 5).
 
 ## Decisions I made, and what they cost
@@ -92,7 +102,12 @@ lead storage, `RESEND_API_KEY` + `LEAD_FROM_EMAIL` for the report email, and
 - Gemini intake verified live on production (17 Dec): a plain-English description
   parsed through the real LLM path. The labelled offline parser stays as fallback.
 - Blob storage is linked and a test lead landed in it, so email capture really
-  stores now.
+  stores now. A Supabase lead-storage path is in the code (the brief lists
+  Postgres backends); it goes live when the Supabase keys are added, and until
+  then Blob is what actually stores leads.
+- Docs audited against the brief on 17 Dec: RETRO answers the brief's five
+  questions, BUILD_LOG uses the brief's exact format, PROMPTS carries the full
+  prompt, MODEL_TIERS has per-task sources.
 - The images above are still summary cards. Real screenshots are pending.
 - Demo video and the 3 customer conversations are still to do. Not invented, just
   not done yet.

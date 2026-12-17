@@ -8,7 +8,8 @@ flowchart LR
   IN -->|no key / cap / failure| RP[Rule parser]
   UI --> ENG[lib/engine.ts<br/>deterministic cost math]
   UI -->|email capture| LD[/api/leads/]
-  LD --> BLOB[(Vercel Blob<br/>private JSON)]
+  LD --> SB[(Supabase Postgres<br/>leads table, when configured)]
+  LD --> BLOB[(Vercel Blob<br/>fallback, live today)]
   LD -->|optional| RS[Resend email]
   UI --> SH[/r/id share page<br/>+ dynamic OG image/]
 ```
@@ -21,7 +22,10 @@ workloads and flags the fields it guessed. Then the engine prices current vs
 optimised spend right in the browser. No round trip, so dragging a slider updates
 the number instantly, which honestly is half of why the tool feels usable.
 
-Leads post to `/api/leads` and land as private JSON in Vercel Blob. Share links
+Leads post to `/api/leads`. When `SUPABASE_URL` and
+`SUPABASE_SERVICE_ROLE_KEY` are set they land in a Supabase `leads` table
+via PostgREST; until those keys are added on the deployment they land as
+private JSON in Vercel Blob, which is what is live today. Share links
 encode just the savings summary in the URL, and the OG image is drawn per link.
 
 ## Why this stack
@@ -29,7 +33,8 @@ encode just the savings summary in the URL, and the OG image is drawn per link.
 Next.js with TypeScript and plain CSS. One deployable thing: pages, API routes,
 server-rendered share pages, `next/og` images. No CSS framework, which keeps the
 mobile bundle small and Lighthouse happy. There's no database server to babysit
-either. Blob holds the leads, the URL holds the shares. Two fewer moving parts.
+either: Supabase (or the Blob fallback) holds the leads, the URL holds the
+shares. Two fewer moving parts.
 
 ## Keeping the LLM cheap and bounded
 

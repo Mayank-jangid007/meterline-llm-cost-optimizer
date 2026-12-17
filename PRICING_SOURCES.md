@@ -4,6 +4,7 @@ Prices are USD per 1M tokens, input / output. I checked them on **15 Dec 2026**
 against provider pricing pages, then cross-checked with independent trackers read
 the same day, because providers and trackers don't always agree. Cached-input is
 the provider's cache-read rate where they publish one, otherwise 10% of input.
+All rows checked **2026-12-15**.
 
 | Provider | Model | Input | Output | Cached | Official source |
 |---|---|---|---|---|---|
@@ -25,6 +26,16 @@ the provider's cache-read rate where they publish one, otherwise 10% of input.
 | Groq (open-weight) | Llama 4 Maverick | 0.1875 | 0.6525 | 0.0188 | https://groq.com/pricing |
 | Groq (open-weight) | GPT-OSS 120B | 0.15 | 0.60 | 0.015 | https://groq.com/pricing |
 | Groq (open-weight) | Llama 4 Scout | 0.10 | 0.30 | 0.01 | https://groq.com/pricing |
+
+Cache write vs read: where a provider publishes separate cache-write and
+cache-read prices (Anthropic publishes both on its pricing page), the table's
+Cached column is the cache-read rate, because the engine models a repeated
+prefix that is written once and read on every later request, so reads
+dominate. The one-time write premium is not modelled, which slightly
+understates first-request cost. Where a provider does not publish a cached
+rate, Cached is assumed to be 10% of the input price and that assumption is
+stated here rather than hidden in the engine. Batch pricing is modelled at
+the standard 50% discount providers publish for their batch APIs.
 
 Some notes so these numbers don't mislead anyone. Gemini 3.8 Flash is an
 introductory price through 31 Dec 2026 and doubles on 1 Jan 2027, so reports run

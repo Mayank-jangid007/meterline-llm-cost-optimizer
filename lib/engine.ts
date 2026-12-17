@@ -44,14 +44,16 @@ export interface Report {
 
 // What one workload costs per month on one model. Nothing clever.
 export function monthlyCost(w: Workload, m: ModelInfo, opts: { cacheShare?: number; batchShare?: number } = {}) {
-  const inTok = (w.requestsPerMonth * w.avgInputTokens) / 1e6;
-  const outTok = (w.requestsPerMonth * w.avgOutputTokens) / 1e6;
-  const cache = opts.cacheShare ?? 0;
+  // Clamp negatives: a typo in the form must not produce negative costs.
+  const req = Math.max(0, w.requestsPerMonth || 0);
+  const inTok = (req * Math.max(0, w.avgInputTokens || 0)) / 1e6;
+  const outTok = (req * Math.max(0, w.avgOutputTokens || 0)) / 1e6;
+  const cache = Math.min(1, Math.max(0, opts.cacheShare ?? 0));
   const inputCost = inTok * ((1 - cache) * m.input + cache * m.cachedInput);
   const total = inputCost + outTok * m.output;
   // Retries are paid calls too: a 15% retry rate bills 115 calls per 100.
   const withRetries = total * (1 + clampRetry(w.retryRate));
-  return withRetries * (1 - 0.5 * (opts.batchShare ?? 0)); // batch API = 50% off that share
+  return withRetries * (1 - 0.5 * Math.min(1, Math.max(0, opts.batchShare ?? 0))); // batch = 50% off
 }
 
 const clampRetry = (r?: number) => Math.min(1, Math.max(0, r ?? 0));
@@ -66,7 +68,7 @@ export function hiddenTokens(w: Workload) {
 export function hiddenCosts(w: Workload, m: ModelInfo): HiddenCosts {
   const { system, history } = hiddenTokens(w);
   const retryRate = clampRetry(w.retryRate);
-  const perToken = (w.requestsPerMonth / 1e6) * m.input * (1 + retryRate);
+  const perToken = (Math.max(0, w.requestsPerMonth || 0) / 1e6) * m.input * (1 + retryRate);
   const base = monthlyCost({ ...w, retryRate: 0 }, m);
   return {
     systemTokens: system, historyTokens: history, retryRate,

@@ -91,12 +91,21 @@ export default function Home() {
 
   async function submitLead(kind: "report" | "price-drop") {
     setLeadMsg("Sending…");
-    const r = await fetch("/api/leads", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, company, role, spendBand: band, kind, reportUrl: shareUrl,
-        monthlySaving: Math.round(report.monthlySaving) }) });
-    const d = await r.json().catch(() => ({}));
-    setLeadMsg(r.ok ? (kind === "price-drop" ? "Done — we will email you when prices drop." : "Done — your report link is saved" + (d.emailed ? " and emailed to you." : "."))
-      : (d.error ?? "Could not save. Try again."));
+    try {
+      const r = await fetch("/api/leads", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email, company, role, spendBand: band, kind, reportUrl: shareUrl,
+          monthlySaving: Math.round(report.monthlySaving) }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { setLeadMsg(d.error ?? "Could not save. Try again."); return; }
+      // Only claim "saved" when a real backend stored it, not the server log.
+      const reallyStored = d.stored === "supabase" || d.stored === "blob";
+      setLeadMsg(!reallyStored
+        ? "Received, but storage is not configured on this deployment yet — please keep your share link."
+        : kind === "price-drop" ? "Done — we will email you when prices drop."
+        : "Done — your report link is saved" + (d.emailed ? " and emailed to you." : "."));
+    } catch {
+      setLeadMsg("Network error — nothing was sent. Check your connection and try again.");
+    }
   }
 
   async function runSpotCheck() {

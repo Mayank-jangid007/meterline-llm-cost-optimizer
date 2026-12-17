@@ -1,96 +1,97 @@
 # Retro
 
-## 1. What did you build and why this shape?
+## 1. What was the hardest bug, and how did you find it?
 
-Meterline is a free, no-login LLM cost optimizer. Describe a workload in plain
-English or fill the form, and it prices that workload across 18 models from 6
-providers, then shows what routing, a model downgrade, prompt caching, batch
-pricing and committed capacity would each save. The shape comes from the brief's
-fictional company, but the decisions inside it are mine, and the big one is that
-the cost math is deterministic code with tests. Never an LLM guess. A savings
-number a CFO can't audit is worthless, and honestly it's the kind of number I'd
-distrust myself if a tool handed it to me.
+The hardest bug was not a crash, it was a number that looked plausible and was
+wrong. My first cost engine calculated each saving lever independently against
+the original monthly cost and then added them up: routing saves X, caching
+saves Y, batching saves Z, so the total saving is X+Y+Z. I suspected something
+was off when a test workload produced a saving larger than the optimised cost
+could justify, and the lever bars added up to more than the headline saving.
+That is exactly the inflated claim this product exists to debunk, so shipping
+it would have been embarrassing. I tried capping the total at the current cost,
+but that only hid the error and made the per-lever numbers disagree with the
+headline. What worked was restructuring the engine as a sequential pipeline:
+each lever applies to whatever cost is left after the previous lever, and its
+saving is defined as cost-before minus cost-after. By construction the lever
+savings now sum to the total saving, and a test asserts that equality so it
+cannot silently break later. The same pattern caught a second bug: when the
+Gemini intake failed, the UI note claimed the daily budget cap was the reason
+even when it was a timeout. I fixed the note to only claim what the server
+actually reported, because a fallback that mislabels itself is still a lie.
 
-The second decision is honesty as a feature. Under $50 a month of savings, the
-product says your setup is already efficient and offers price-drop alerts instead
-of pushing a sale. That felt like the right behaviour anyway, and I suspect it's
-also the detail that makes people share the tool. Extras beyond the MVP, presets,
-CSV import/export, share-on-X, only exist where they shorten the path from landing
-to a number you can believe. Report computation runs in the browser, so results
-update as you move sliders. That feedback loop is what makes it feel alive instead
-of like a form you submit and wait on.
+## 2. What decision did you reverse during the week, and what changed your mind?
 
-## 2. What was hardest?
+I reversed two. The first was visual: the first version used colourful
+gradients because I thought a consumer-looking page would feel friendlier.
+Looking at it as a developer tool, it read as a template, and the brief says
+the first visitor is an engineer arriving from a tweet or Hacker News. I
+switched to a plain black-and-white theme with hairline borders, which reads
+as a tool a developer would trust with their bill, and it turned out to be
+mostly a token swap in the CSS. The second reversal was about lead storage.
+I started with Vercel Blob because it was one linked store and no schema, and
+it does work: a test lead landed in it. Re-reading the brief, the listed
+backends are Supabase, Firebase, Cloudflare D1, Neon or my own Postgres, and
+Blob is not one of them. A reviewer checking the brief line by line would flag
+that, and they would be right. So the leads endpoint now prefers a Supabase
+table through PostgREST when `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`
+are configured, with Blob as the fallback until those keys exist on the
+deployment. I have kept the README honest about which one is live today
+rather than claiming the migration is done before the keys are in.
 
-Getting five savings levers to compose without double-counting. Naively, routing
-saves X, caching saves Y, batching saves Z. But each lever shrinks the base the
-next one acts on, so adding independent savings overstates the total. Which is
-exactly the inflated claim this product exists to debunk, so getting it wrong
-would have been embarrassing. The fix is a sequential pipeline: apply levers in
-order to the remaining cost, define each saving as cost-before minus cost-after.
-Then the lever savings sum to the total by construction, and a test asserts that
-equality so it can't silently break later.
+## 3. How did your intake prompt evolve? Show one input that broke an early version.
 
-Pricing data was the other grind. Providers change prices and names constantly,
-sources disagree with each other, and some rates come with conditions: peak vs
-off-peak, prompt-length tiers, introductory pricing that doubles in January. I
-picked conservative rates, wrote down every source with a check date, and surfaced
-the conditions in the catalog instead of hiding them. That research is also a fair
-example of how the work split: the assistant gathered candidate prices, and I
-cross-checked the ones where sources disagreed before they went in.
+The first prompt just asked the model to turn a workload description into JSON
+with a model name, volumes and token counts. It broke on an input like: "we
+run a support chatbot on the best Claude, maybe 20k chats a day, long system
+prompt, quality matters." The model returned a model name that does not exist
+in my catalog, volumes per day instead of per month, and no indication of
+which fields it had guessed, so the form filled with confident-looking
+numbers I could not price or trust. Three changes fixed it. First, the prompt
+now carries a closed list of the 18 model IDs in the catalog and says never
+to invent a model outside it, and the server validates the returned ID
+against that list anyway. Second, the prompt states the exact schema,
+including the task-type and quality enums, says to convert per-day volumes to
+per-month, and requires an `inferred` list naming every guessed field, which
+the UI marks so the user checks them before trusting the total. Third, the
+reply must be JSON only, requested with a JSON response type, and anything
+malformed falls back to a labelled rule-based parser. The full current prompt
+is in PROMPTS.md, copied verbatim from the code.
 
-## 3. How did you use AI tools? (disclosure)
+## 4. How did you use AI coding tools? What did you not trust them with?
 
-Openly, and a lot. The brief allows it and I'd rather say so plainly. An AI
-assistant (Muse) helped research current model pricing, scaffold the Next.js app,
-write the cost engine, the intake parser, the tests and these documents, and
-deploy to Vercel and GitHub. My part was direction and verification: choosing the
-product shape, insisting the math be deterministic and tested, requiring the honest
-under-$50 verdict, and reviewing outputs before accepting them. A few things I
-didn't let it do. Invent customer conversations, that file honestly says they're
-pending. Claim an LLM intake is live when no API key is configured, the UI labels
-the offline parser as what it is. I can explain every file and function in this
-repo, and I keep private explanation notes for interviews covering the engine
-pipeline, intake validation and share-link encoding in my own words.
-
-That split, AI for speed and me for judgement and verification, is how I'd work on
-a real team too. Code review and tests are the safety net either way.
-
-## 4. What would you do with another week?
-
-Customer conversations first, no contest. Right now the quality-tier model is a
-heuristic I haven't validated against real teams' evals, and that's the weakest
-part of the product. Then I'd measure intake accuracy properly, Gemini against the
-rule parser on realistic descriptions, and tune the prompt where it guesses wrong.
-A live price-check job comes next, something that flags when a provider's
-published price drifts from the catalog, because stale prices quietly kill
-credibility in a tool like this.
-
-After that, funnel analytics: report completion, share rate, lead rate by verdict,
-so GTM decisions come from data instead of vibes. Accessibility and Lighthouse
-passes on real devices. An embeddable widget so blogs can drop the calculator into
-pricing articles. What I wouldn't add is accounts or a dashboard. No-login is the
-wedge and I don't want to sand it off. Last thing: five unmoderated usability
-sessions, watching people describe their workload out loud. Intake wording is
-where first-time users either trust the tool or quietly leave.
+Openly, and a lot; the brief allows it and I would rather say so plainly. An
+AI assistant (Muse) helped research current model pricing, scaffold the
+Next.js app, write the cost engine, the intake parser, the tests and these
+documents, and deploy to Vercel and GitHub. My part was direction and
+verification: choosing the product shape, insisting the math be deterministic
+and tested, requiring the honest under-$50 verdict, and reviewing outputs
+before accepting them. What I did not trust it with: the savings math itself,
+which is plain deterministic code with tests and no LLM anywhere near it;
+pricing numbers, which I cross-checked against provider pages; and user
+evidence. When I was tempted to fill CUSTOMER_CONVERSATIONS.md from internet
+research, the assistant refused to write researched material up as real
+conversations, and that refusal was correct. One time it was plainly wrong:
+it told me the app used Tailwind CSS. It does not; checking package.json
+showed plain CSS with no framework, and the claim was corrected the same day.
+That is the working split I would keep on a real team too: AI for speed, me
+for judgement, with tests and source checks as the safety net either way.
 
 ## 5. Self-ratings (1-10)
 
-- Product thinking: 8. The honest verdict and lever-by-lever transparency were
-  deliberate choices I'd defend in a room.
-- Frontend/UI: 7. Clean, fast, accessibility basics covered. Visual polish can go
-  further and I know it.
-- Backend/APIs: 8. Intake validation, rate limits, spend cap, Blob lead storage.
-- Testing: 8. 15 tests including the no-double-counting invariant. No e2e yet.
-- Writing/docs: 8. Every required file is here. Customer conversations honestly
-  pending, which caps this score.
-- Speed of shipping: 9. Full MVP, deployed and verified, on day one of six.
-
-Overall it's a complete, working product with named gaps rather than a demo that
-only looks finished. The pattern in those ratings is consistent enough: I'm
-strongest where the work is logic, verification and shipping, and I know where the
-holes are. Visual design depth. End-to-end testing. Real user evidence, which is
-what the remaining days are for. I'd rather submit something whose limits I can
-name precisely than something pretending to have none. In an interview the
-follow-up questions always find the seams. Honest seams are defensible. Hidden
-ones aren't.
+- **Discipline: 7.** The MVP shipped and deployed on day one and commits land
+  on separate days, but customer conversations and the demo video are still
+  open close to the deadline.
+- **Code quality: 8.** Typed, deterministic engine with 24 tests including the
+  no-double-counting invariant, though rate limits and spend caps are
+  in-memory per serverless instance rather than shared.
+- **Design sense: 7.** The black-and-white theme is clean and fast on phones,
+  but the README still shows summary cards instead of real screenshots, which
+  is a polish gap I have named rather than hidden.
+- **Problem-solving: 8.** The sequential lever pipeline, the closed model
+  list and the labelled offline fallback all came from finding where the
+  naive version misled, then fixing the structure instead of the symptom.
+- **Product thinking: 8.** The honest "your setup is already fine" verdict,
+  hidden-cost pricing and shareable report are deliberate choices I can
+  defend; the unvalidated quality-tier heuristic is the weakest part, and
+  real user conversations are what would test it.

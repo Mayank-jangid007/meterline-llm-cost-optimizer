@@ -1,68 +1,79 @@
 # Build log
 
-## Day 1: 15 Dec 2026
-- Hours worked: 3
-- Shipped today: The whole MVP, more or less. Workload form that survives reloads,
-  plain-English intake with a rule-parser fallback, cost engine with 5 levers
-  applied in sequence, results page with the lever chart and top-3 comparison,
-  lead capture, shareable URLs with OG images, presets, CSV in and out, 15 tests,
-  CI, and all the required docs.
-- Learned: Lever savings have to apply to whatever cost is left, one after another.
-  Add them up independently and you double-count. There's a test for this now.
-- Stuck on: No LLM key on the deployment yet, so intake runs the labelled offline
-  parser. Customer conversations also still to do, and I'm not inventing those.
-- Tomorrow: Add the Gemini key, talk to 3 real users, record the demo, polish.
+## Day 1 — 2026-12-15
+**Hours worked:** 3
+**Shipped today:** The whole MVP, more or less. Workload form that survives
+reloads, plain-English intake with a rule-parser fallback, cost engine with
+levers applied in sequence, results page with the lever chart and top-3
+comparison, lead capture, shareable URLs with OG images, presets, CSV in and
+out, 15 tests, CI, and all the required docs.
+**Learned:** Lever savings have to apply to whatever cost is left, one after
+another. Add them up independently and you double-count. There is a test for
+this now.
+**Stuck on:** No LLM key on the deployment yet, so intake runs the labelled
+offline parser. Customer conversations also still to do, and I am not
+inventing those.
+**Tomorrow:** Add the Gemini key, talk to 3 real users, record the demo, polish.
 
-## Day 2: 16 Dec 2026
-- Hours worked: 1
-- Shipped today: Checked the Gemini intake path end to end in code. Server-side
-  key, structured JSON validated and clamped, offline fallback clearly labelled,
-  rate limit plus the $5/day cap. Also linked Vercel Blob so leads actually store,
-  and put the real status in the README instead of the optimistic version.
-- Learned: A fallback is fine. A fallback pretending to be the real thing isn't.
-  Label it and move on.
-- Stuck on: Verifying live Gemini intake after the key went into production.
-  Real screenshots still pending too.
-- Tomorrow: Screenshots, customer conversations, demo video.
+## Day 2 — 2026-12-16
+**Hours worked:** 1
+**Shipped today:** Checked the Gemini intake path end to end in code.
+Server-side key, structured JSON validated and clamped, offline fallback
+clearly labelled, rate limit plus the $5/day cap. Also linked Vercel Blob so
+leads actually store, and put the real status in the README instead of the
+optimistic version.
+**Learned:** A fallback is fine. A fallback pretending to be the real thing
+is not. Label it and move on.
+**Stuck on:** Verifying live Gemini intake after the key went into
+production. Real screenshots still pending too.
+**Tomorrow:** Screenshots, customer conversations, demo video.
 
-## Day 3: 17 Dec 2026
-- Hours worked: 1
-- Shipped today: UI redesign in a Vercel/Geist style — pure black background,
-  white text, hairline gray borders, white primary buttons, faint grid.
-  CSS only. Then a hidden-costs feature: system prompt, resent chat history
-  and retry waste priced per line, with history-trimming and retry-reduction
-  levers (assumptions stated: 70% history cut, retry rate halved). Tests 19/19.
-  This came from reading what developers complain about publicly, not from the
-  customer conversations, which are still not done and not invented. The
-  reading behind it is written up in CUSTOMER_CONVERSATIONS.md under "Public
-  research notes", labelled as desk research so it can't be mistaken for
-  user evidence.
-- Learned: A plain black-and-white theme reads more "developer tool" than
-  the earlier colourful gradients, and it is mostly a token swap.
-- Also shipped two bonus features: live spot-check (paste a real prompt,
-  priced on current vs recommended model, live sample answer from Gemini
-  Flash labelled honestly, tightly capped) and an embeddable widget
-  (one script tag, mini-estimator iframe, same engine). Tests now 24/24.
-- Stuck on: Customer conversations and real screenshots still pending.
-- Tomorrow: Fill CUSTOMER_CONVERSATIONS.md, final checks.
+## Day 3 — 2026-12-17
+**Hours worked:** 2
+**Shipped today:** UI redesign in a Vercel/Geist style — pure black
+background, white text, hairline gray borders, white primary buttons, faint
+grid, CSS only. Then a hidden-costs feature: system prompt, resent chat
+history and retry waste priced per line, with history-trimming and
+retry-reduction levers (assumptions stated: 70% history cut, retry rate
+halved). Two bonus features: live spot-check (paste a real prompt, priced on
+current vs recommended model, live sample answer from Gemini Flash labelled
+honestly, tightly capped, with a hard timeout so a slow upstream cannot hang
+the UI) and an embeddable widget (one script tag, mini-estimator iframe,
+same engine). Tests now 24/24. Then an audit against the brief PDF and fixes
+from it: RETRO.md rewritten to the brief's five questions, this log put into
+the brief's exact format, the full intake prompt copied into PROMPTS.md,
+per-task tiers with sources in MODEL_TIERS.md, the exact FAQ questions in
+LANDING_COPY.md, cache write/read notes in PRICING_SOURCES.md, an optional
+Supabase lead-storage path (Blob stays live until keys are added), and small
+fixes so the lead form cannot stick on "Sending" or claim a save that only
+reached the server log. The hidden-costs feature came from public reading,
+written up in CUSTOMER_CONVERSATIONS.md as labelled desk research — the
+customer conversations themselves are still not done and not invented.
+**Learned:** A plain black-and-white theme reads more "developer tool" than
+colourful gradients, and re-reading the brief line by line catches format
+gaps (wrong retro questions, log format) that building fast does not.
+**Stuck on:** Customer conversations (0/3), real screenshots and the demo
+video still pending. Supabase keys not added yet, so leads still store to
+Vercel Blob on the live deployment.
+**Tomorrow:** Real screenshots, customer conversations, final checks.
 
-## Day 4: 18 Dec 2026
-- Hours worked: 0
-- Shipped today: Nothing yet.
-- Learned: -
-- Stuck on: -
-- Tomorrow: Buffer for fixes from reviewer-style testing.
+## Day 4 — 2026-12-18
+**Hours worked:** 0
+**Shipped today:** Nothing yet.
+**Learned:** -
+**Stuck on:** -
+**Tomorrow:** Buffer for fixes from reviewer-style testing.
 
-## Day 5: 19 Dec 2026
-- Hours worked: 0
-- Shipped today: Nothing yet.
-- Learned: -
-- Stuck on: -
-- Tomorrow: Final polish and submission prep.
+## Day 5 — 2026-12-19
+**Hours worked:** 0
+**Shipped today:** Nothing yet.
+**Learned:** -
+**Stuck on:** -
+**Tomorrow:** Final polish and submission prep.
 
-## Day 6: 20 Dec 2026
-- Hours worked: 0
-- Shipped today: Nothing yet.
-- Learned: -
-- Stuck on: -
-- Tomorrow: Submit before the 21 Dec, 11:59 PM IST deadline.
+## Day 6 — 2026-12-20
+**Hours worked:** 0
+**Shipped today:** Nothing yet.
+**Learned:** -
+**Stuck on:** -
+**Tomorrow:** Submit before the 21 Dec, 11:59 PM IST deadline.

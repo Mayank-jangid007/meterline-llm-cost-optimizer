@@ -55,3 +55,15 @@ What this research cannot tell me, and the conversations still need to:
 whether anyone would trust a calculator like this with their real numbers, what
 their actual monthly spend and retry rate look like, and whether the saving
 would make them switch anything or just nod and close the tab.
+
+## Template ready to fill (still 0/3 real conversations)
+
+For each real conversation I will record, in 150-300 words: name or
+initials, role, company stage, approximate monthly LLM spend, 3+ direct
+quotes, the most surprising thing they said, and what it changed in
+Meterline. The three people I am trying to reach: an indie hacker paying
+for a chatbot API, a developer at a small SaaS running a RAG feature, and
+someone running nightly batch LLM jobs. Outreach is a short message asking
+for 10-15 minutes about their LLM bill, with the live tool as the hook.
+Until those calls happen, this section stays a template. The public
+research above is desk research with sources, and it does not count.
