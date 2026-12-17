@@ -33,7 +33,10 @@
   and retry waste priced per line, with history-trimming and retry-reduction
   levers (assumptions stated: 70% history cut, retry rate halved). Tests 19/19.
   This came from reading what developers complain about publicly, not from the
-  customer conversations, which are still not done and not invented.
+  customer conversations, which are still not done and not invented. The
+  reading behind it is written up in CUSTOMER_CONVERSATIONS.md under "Public
+  research notes", labelled as desk research so it can't be mistaken for
+  user evidence.
 - Learned: A plain black-and-white theme reads more "developer tool" than
   the earlier colourful gradients, and it is mostly a token swap.
 - Stuck on: Customer conversations and real screenshots still pending.
