@@ -49,7 +49,10 @@ export async function POST(req: NextRequest) {
   if (key && daySpend.usd < CAP) {
     try {
       const model = process.env.GEMINI_MODEL ?? "gemini-3.8-flash";
-      const res = await fetch(
+      // Race the fetch against a hard timer: a hanging upstream must
+      // never hang the UI, even if the abort signal is ignored.
+      const res = await Promise.race([
+        fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
         {
           method: "POST",
@@ -61,9 +64,12 @@ export async function POST(req: NextRequest) {
             // priced output at SPOT_OUTPUT_TOKEN_CAP.
             generationConfig: { maxOutputTokens: 1024 },
           }),
-          signal: AbortSignal.timeout(12000),
-        },
-      );
+            signal: AbortSignal.timeout(12000),
+          },
+        ),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error("spot-check timeout")), 13000)),
+      ]);
       if (res.ok) {
         const data = await res.json();
         const parts = data?.candidates?.[0]?.content?.parts ?? [];
