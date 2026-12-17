@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { MODELS, PROVIDERS, modelById } from "@/lib/models";
 import { analyse, fmtUSD, type Workload } from "@/lib/engine";
 import { encodeShare } from "@/lib/share";
+import { buildEmbedSnippet } from "@/lib/widget";
 
 const uid = () => `w${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 const blank = (): Workload => ({ id: uid(), label: "Support chatbot", modelId: "claude-sonnet-5-5",
@@ -29,6 +30,16 @@ export default function Home() {
   const [role, setRole] = useState(""); const [band, setBand] = useState("$1k–$10k/mo");
   const [leadMsg, setLeadMsg] = useState("");
   const [copied, setCopied] = useState(false);
+  const [spotPrompt, setSpotPrompt] = useState("");
+  const [spotBusy, setSpotBusy] = useState(false);
+  const [spot, setSpot] = useState<null | {
+    answer: string | null; note: string; currentModel: string; recommendedModel: string;
+    inputTokens: number; outputTokens: number; currentPer1000: number;
+    recommendedPer1000: number; savingPer1000: number; savingPct: number;
+    monthlySavingAtVolume: number;
+  }>(null);
+  const [spotMsg, setSpotMsg] = useState("");
+  const [embedCopied, setEmbedCopied] = useState(false);
 
   // Keep the form across reloads. Losing typed token counts is annoying.
   useEffect(() => { try { const s = localStorage.getItem("meterline-lines"); if (s) setLines(JSON.parse(s)); } catch {} }, []);
@@ -88,6 +99,22 @@ export default function Home() {
       : (d.error ?? "Could not save. Try again."));
   }
 
+  async function runSpotCheck() {
+    const first = report.lines[0];
+    setSpotBusy(true); setSpotMsg(""); setSpot(null);
+    try {
+      const r = await fetch("/api/spot-check", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ prompt: spotPrompt, currentModelId: first.workload.modelId,
+          recommendedModelId: first.recommended.id, requestsPerMonth: first.workload.requestsPerMonth }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { setSpotMsg(d.error ?? "Spot-check failed. Try again in a minute."); return; }
+      setSpot(d);
+    } catch { setSpotMsg("Spot-check failed. The report above still works."); }
+    finally { setSpotBusy(false); }
+  }
+
+  const embedSnippet = buildEmbedSnippet(
+    typeof window !== "undefined" ? window.location.origin : "https://meterline-llm-cost-optimizer.vercel.app");
   const maxLever = Math.max(1, ...report.levers.map((l) => l.saving));
 
   return (
@@ -263,6 +290,71 @@ export default function Home() {
           </div>
           {leadMsg && <p className="small" role="status" style={{ marginTop: 10 }}>{leadMsg}</p>}
           <p className="muted small" style={{ marginTop: 8 }}>Share links contain only the savings summary — never your email or company.</p>
+        </div>
+      </section>
+
+      <section aria-label="Live spot-check">
+        <h2>4 · Live spot-check <span className="tag">bonus</span></h2>
+        <div className="card">
+          <p className="muted small" style={{ marginBottom: 10 }}>
+            Paste one real prompt from your product. We run it once for a live sample answer and price
+            that exact prompt on your current model vs the recommended one. Capped tightly:
+            1,000 characters, short answer, a few checks per minute.
+          </p>
+          <label htmlFor="spot">Your real prompt</label>
+          <textarea id="spot" rows={3} maxLength={1000} value={spotPrompt}
+            onChange={(e) => setSpotPrompt(e.target.value)}
+            placeholder="e.g. Summarise this support ticket and suggest a reply…" />
+          <div className="row" style={{ marginTop: 12 }}>
+            <button onClick={runSpotCheck} disabled={spotBusy || spotPrompt.trim().length < 10}>
+              {spotBusy ? "Running…" : "Spot-check this prompt"}</button>
+            <span className="muted small">
+              {modelById(report.lines[0].workload.modelId).name} vs {report.lines[0].recommended.name}
+            </span>
+          </div>
+          {spotMsg && <p className="small" role="status" style={{ marginTop: 10 }}>{spotMsg}</p>}
+          {spot && (
+            <div style={{ marginTop: 16 }}>
+              <div className="grid g3">
+                <div className="card"><div className="muted small">{spot.currentModel} (current)</div>
+                  <div className="big">{fmtUSD(spot.currentPer1000)}</div>
+                  <div className="muted small">per 1,000 calls like this</div></div>
+                <div className="card"><div className="muted small">{spot.recommendedModel} (recommended)</div>
+                  <div className="big green">{fmtUSD(spot.recommendedPer1000)}</div>
+                  <div className="muted small">per 1,000 calls like this</div></div>
+                <div className="card"><div className="muted small">Saving on this prompt</div>
+                  <div className="big green">{fmtUSD(spot.savingPer1000)}</div>
+                  <div className="muted small">per 1,000 calls · {spot.savingPct.toFixed(0)}% cheaper ·
+                    about {fmtUSD(spot.monthlySavingAtVolume)}/mo at your volume</div></div>
+              </div>
+              <p className="muted small">
+                Estimated {spot.inputTokens} input + {spot.outputTokens} output tokens
+                (roughly 4 characters per token, so treat this as a spot-check, not a tokenizer).
+              </p>
+              {spot.answer && (
+                <div className="card" style={{ marginTop: 12 }}>
+                  <strong>Live sample answer</strong>
+                  <p style={{ marginTop: 8, whiteSpace: "pre-wrap" }}>{spot.answer}</p>
+                </div>)}
+              <p className="muted small" style={{ marginTop: 10 }}>{spot.note}</p>
+            </div>)}
+        </div>
+      </section>
+
+      <section aria-label="Embeddable widget">
+        <h2>5 · Embed the estimator <span className="tag">bonus</span></h2>
+        <div className="card">
+          <p className="muted small" style={{ marginBottom: 10 }}>
+            Writing about LLM costs? Drop this one script tag into a post and readers get a live
+            mini-estimator, running the same engine as this report.
+          </p>
+          <pre className="small" style={{ overflowX: "auto", border: "1px solid var(--line)",
+            borderRadius: 8, padding: 12, background: "#000" }}>{embedSnippet}</pre>
+          <div className="row" style={{ marginTop: 12 }}>
+            <button className="ghost" onClick={() => { navigator.clipboard?.writeText(embedSnippet); setEmbedCopied(true); }}>
+              {embedCopied ? "Embed code copied ✓" : "Copy embed code"}</button>
+            <a className="small" href="/widget" target="_blank" rel="noreferrer">Preview the widget →</a>
+          </div>
         </div>
       </section>
 

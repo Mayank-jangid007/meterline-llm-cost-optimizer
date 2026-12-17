@@ -39,6 +39,10 @@
   user evidence.
 - Learned: A plain black-and-white theme reads more "developer tool" than
   the earlier colourful gradients, and it is mostly a token swap.
+- Also shipped two bonus features: live spot-check (paste a real prompt,
+  priced on current vs recommended model, live sample answer from Gemini
+  Flash labelled honestly, tightly capped) and an embeddable widget
+  (one script tag, mini-estimator iframe, same engine). Tests now 24/24.
 - Stuck on: Customer conversations and real screenshots still pending.
 - Tomorrow: Fill CUSTOMER_CONVERSATIONS.md, final checks.
 

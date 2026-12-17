@@ -1,6 +1,6 @@
 # Tests
 
-Run `npm test`. Node's built-in runner, TypeScript stripped natively, 19 tests, all
+Run `npm test`. Node's built-in runner, TypeScript stripped natively, 24 tests, all
 passing at the time of writing.
 
 ## Cost engine, `tests/engine.test.ts` (13)
@@ -29,3 +29,12 @@ passing at the time of writing.
 17. The rule parser understands a typical support-chatbot description.
 18. It converts per-day volume to monthly and flags the fields it guessed.
 19. A share link round-trips and contains no personal fields. Bad links return null.
+
+## Bonus features, `tests/bonus.test.ts` (5)
+
+20. Spot-check token estimate is chars/4, at least 1.
+21. Same prompt priced cheaper on the recommended model; per-1,000 and
+    monthly-at-volume savings agree.
+22. Spot-check caps prompt at 1,000 chars and output at 256 tokens.
+23. Embed snippet is one script tag pointing at this origin's widget.js.
+24. Widget estimate reuses the engine and clamps silly inputs.

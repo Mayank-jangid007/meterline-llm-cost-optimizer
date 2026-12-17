@@ -47,6 +47,14 @@ If the saving is over $1,000 a month, you get the Meterline offer. Under $50, it
 tells you your setup is already fine and offers price-drop alerts instead. I'd
 rather lose a fake lead than invent savings.
 
+Two bonus features from the brief are in as well. Live spot-check: paste one
+real prompt and it prices that exact prompt on your current vs recommended
+model, with a live sample answer run once on Gemini Flash (the only model
+this demo holds a key for, labelled as such; capped at 1,000 characters, a
+short answer, 3 checks a minute). Embeddable widget: one script tag drops a
+mini-estimator into any blog post, running the same engine in an iframe.
+Usage CSV import was already in.
+
 Email capture stores to Vercel Blob, with an optional report email through Resend
 and rate limits per IP. Share links carry only the savings summary in the URL
 itself. Your email and company name aren't in there, by construction, and the OG
@@ -58,7 +66,7 @@ image is generated per link.
 npm install
 cp .env.example .env.local   # optional, the app runs with none of these set
 npm run dev
-npm test                     # 19 tests
+npm test                     # 24 tests
 ```
 
 Env vars: `GEMINI_API_KEY` for the real LLM intake, `BLOB_READ_WRITE_TOKEN` for
