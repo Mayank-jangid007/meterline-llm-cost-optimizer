@@ -26,10 +26,13 @@
 - Tomorrow: Screenshots, customer conversations, demo video.
 
 ## Day 3: 17 Dec 2026
-- Hours worked: 0
-- Shipped today: Nothing yet.
-- Learned: -
-- Stuck on: -
+- Hours worked: 1
+- Shipped today: UI redesign in a Vercel/Geist style — pure black background,
+  white text, hairline gray borders, white primary buttons, faint grid.
+  CSS only; no feature or math changes.
+- Learned: A plain black-and-white theme reads more "developer tool" than
+  the earlier colourful gradients, and it is mostly a token swap.
+- Stuck on: Customer conversations and real screenshots still pending.
 - Tomorrow: Fill CUSTOMER_CONVERSATIONS.md, final checks.
 
 ## Day 4: 18 Dec 2026
