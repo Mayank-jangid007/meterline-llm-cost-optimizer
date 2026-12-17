@@ -1,9 +1,9 @@
 # Tests
 
-Run `npm test`. Node's built-in runner, TypeScript stripped natively, 15 tests, all
+Run `npm test`. Node's built-in runner, TypeScript stripped natively, 19 tests, all
 passing at the time of writing.
 
-## Cost engine, `tests/engine.test.ts` (9)
+## Cost engine, `tests/engine.test.ts` (13)
 
 1. Monthly cost math: tokens times price per 1M.
 2. Caching discounts only the repeated share of input, not all of it.
@@ -15,12 +15,17 @@ passing at the time of writing.
 7. A big spender gets the over-$1,000 Meterline verdict.
 8. The catalog really has 6 providers with flagship, mid and small each.
 9. Top-3 comparison comes back sorted and tier-safe.
+10. Hidden costs priced separately: system prompt, resent history, retries.
+11. History-trimming and retry-reduction levers save the exact expected amounts
+    and still sum to the total saving, no double counting.
+12. Hidden tokens clamp inside avg input; retry rate clamps to 100%.
+13. No hidden inputs means zero hidden cost and the old math is unchanged.
 
 ## Intake and share, `tests/intake.test.ts` (6)
 
-10. LLM JSON wrapped in code fences still gets extracted.
-11. Invalid LLM fields get clamped or replaced, never trusted as-is.
-12. Garbage LLM output yields no workloads, so the fallback path runs.
-13. The rule parser understands a typical support-chatbot description.
-14. It converts per-day volume to monthly and flags the fields it guessed.
-15. A share link round-trips and contains no personal fields. Bad links return null.
+14. LLM JSON wrapped in code fences still gets extracted.
+15. Invalid LLM fields get clamped or replaced, never trusted as-is.
+16. Garbage LLM output yields no workloads, so the fallback path runs.
+17. The rule parser understands a typical support-chatbot description.
+18. It converts per-day volume to monthly and flags the fields it guessed.
+19. A share link round-trips and contains no personal fields. Bad links return null.

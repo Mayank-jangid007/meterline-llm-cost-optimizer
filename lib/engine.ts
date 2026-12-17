@@ -13,13 +13,27 @@ export interface Workload {
   taskType: TaskType; quality: Quality;
   repeatedPrefixShare: number; // 0..1 of input tokens that repeat (cacheable)
   batchableShare: number;      // 0..1 that can wait up to 24h (batch pricing)
+  // Hidden costs. System prompt and resent chat history are part of
+  // avgInputTokens, not on top of it. retryRate is extra paid calls per
+  // request (0.15 = 15 retries per 100 requests), so it sits on top.
+  systemPromptTokens?: number;
+  historyTokens?: number;
+  retryRate?: number;          // 0..1
   inferred?: string[];         // fields filled by intake, shown as "inferred"
+}
+
+export interface HiddenCosts {
+  systemTokens: number; historyTokens: number; retryRate: number;
+  systemMonthly: number;  // what resending the system prompt costs today
+  historyMonthly: number; // what resending chat history costs today
+  retryMonthly: number;   // what failed/retried calls cost today
 }
 
 export interface LeverResult { key: string; label: string; saving: number; detail: string }
 export interface LineResult {
   workload: Workload; current: number; optimised: number; saving: number;
   recommended: ModelInfo; reason: string; levers: LeverResult[];
+  hidden: HiddenCosts;
   top3: { model: ModelInfo; monthly: number }[];
 }
 export interface Report {
@@ -35,7 +49,31 @@ export function monthlyCost(w: Workload, m: ModelInfo, opts: { cacheShare?: numb
   const cache = opts.cacheShare ?? 0;
   const inputCost = inTok * ((1 - cache) * m.input + cache * m.cachedInput);
   const total = inputCost + outTok * m.output;
-  return total * (1 - 0.5 * (opts.batchShare ?? 0)); // batch API = 50% off that share
+  // Retries are paid calls too: a 15% retry rate bills 115 calls per 100.
+  const withRetries = total * (1 + clampRetry(w.retryRate));
+  return withRetries * (1 - 0.5 * (opts.batchShare ?? 0)); // batch API = 50% off that share
+}
+
+const clampRetry = (r?: number) => Math.min(1, Math.max(0, r ?? 0));
+// System + history live inside avgInputTokens. Clamp so a typo in the form
+// can't claim more hidden tokens than the whole input.
+export function hiddenTokens(w: Workload) {
+  const system = Math.min(Math.max(0, w.systemPromptTokens ?? 0), w.avgInputTokens);
+  const history = Math.min(Math.max(0, w.historyTokens ?? 0), Math.max(0, w.avgInputTokens - system));
+  return { system, history };
+}
+
+export function hiddenCosts(w: Workload, m: ModelInfo): HiddenCosts {
+  const { system, history } = hiddenTokens(w);
+  const retryRate = clampRetry(w.retryRate);
+  const perToken = (w.requestsPerMonth / 1e6) * m.input * (1 + retryRate);
+  const base = monthlyCost({ ...w, retryRate: 0 }, m);
+  return {
+    systemTokens: system, historyTokens: history, retryRate,
+    systemMonthly: system * perToken,
+    historyMonthly: history * perToken,
+    retryMonthly: base * retryRate,
+  };
 }
 
 // Cheapest model that still meets the quality bar for this token mix.
@@ -49,8 +87,7 @@ const ROUTING_EASY_SHARE: Record<Quality, number> = { frontier: 0.4, high: 0.5, 
 export function analyseLine(w: Workload): LineResult {
   const currentModel = modelById(w.modelId);
   const needTier = QUALITY_TIER[w.quality];
-  const recommended = cheapestMeeting(w, needTier);
-  const routedModel = cheapestMeeting(w, 2); // easy requests can go small
+  const hidden = hiddenCosts(w, currentModel);
   const easy = ROUTING_EASY_SHARE[w.quality];
 
   // Run the levers in order. `cost` only moves down, each drop is one lever.
@@ -63,42 +100,68 @@ export function analyseLine(w: Workload): LineResult {
     cost = Math.min(cost, next);
   };
 
-  // 1) Routing. Easy share goes to a small model. The split is stated in the UI.
+  // 1) History trimming. Chat history gets resent every turn, so it bills
+  // again and again. Summarising old turns instead of resending them whole
+  // is assumed to cut 70% of those tokens. Assumption stated in the UI.
+  const wTrim: Workload = { ...w,
+    avgInputTokens: w.avgInputTokens - 0.7 * hidden.historyTokens,
+    historyTokens: hidden.historyTokens * 0.3 };
+  step("history", "History trimming", monthlyCost(wTrim, currentModel),
+    hidden.historyTokens > 0
+      ? `You resend ~${hidden.historyTokens.toLocaleString()} history tokens on every request (${fmtUSD(hidden.historyMonthly)}/mo). Summarising old turns cuts about 70% of that.`
+      : "No resent chat history entered, so nothing to trim here.");
+
+  // 2) Retry reduction. Failed calls still bill. Better validation and a
+  // retry cap are assumed to halve the retry rate, not remove it.
+  const wEff: Workload = { ...wTrim, retryRate: hidden.retryRate / 2 };
+  step("retry", "Retry reduction", monthlyCost(wEff, currentModel),
+    hidden.retryRate > 0
+      ? `${Math.round(hidden.retryRate * 100)} retries per 100 requests cost ${fmtUSD(hidden.retryMonthly)}/mo. Halving that with validation and a retry cap saves the rest.`
+      : "No retry rate entered, so no retry waste counted.");
+
+  const recommended = cheapestMeeting(wEff, needTier);
+  const routedModel = cheapestMeeting(wEff, 2); // easy requests can go small
+
+  // 3) Routing. Easy share goes to a small model. The split is stated in the UI.
   step("routing", "Model routing",
-    (1 - easy) * monthlyCost(w, currentModel) + easy * monthlyCost(w, routedModel),
+    (1 - easy) * monthlyCost(wEff, currentModel) + easy * monthlyCost(wEff, routedModel),
     `${Math.round(easy * 100)}% of requests look easy and route to ${routedModel.name}; the rest stay put.`);
 
-  // 2) Downgrade what's left to the cheapest model that meets the quality bar.
+  // 4) Downgrade what's left to the cheapest model that meets the quality bar.
   step("downgrade", "Model downgrade",
-    (1 - easy) * monthlyCost(w, recommended) + easy * monthlyCost(w, routedModel),
+    (1 - easy) * monthlyCost(wEff, recommended) + easy * monthlyCost(wEff, routedModel),
     `${currentModel.name} → ${recommended.name} still meets your "${w.quality}" quality bar.`);
 
-  // 3) Caching, but only on the repeated part of the prompt.
+  // 5) Caching, but only on the repeated part of the prompt. This is where
+  // the system prompt saving lands: it repeats on every single call.
   step("caching", "Prompt caching",
-    (1 - easy) * monthlyCost(w, recommended, { cacheShare: w.repeatedPrefixShare }) +
-    easy * monthlyCost(w, routedModel, { cacheShare: w.repeatedPrefixShare }),
-    `${Math.round(w.repeatedPrefixShare * 100)}% of your input repeats every call, so it bills at the cached rate.`);
+    (1 - easy) * monthlyCost(wEff, recommended, { cacheShare: w.repeatedPrefixShare }) +
+    easy * monthlyCost(wEff, routedModel, { cacheShare: w.repeatedPrefixShare }),
+    `${Math.round(w.repeatedPrefixShare * 100)}% of your input repeats every call, so it bills at the cached rate.` +
+    (hidden.systemTokens > 0
+      ? ` Your ${hidden.systemTokens.toLocaleString()}-token system prompt alone costs ${fmtUSD(hidden.systemMonthly)}/mo at full price.`
+      : ""));
 
-  // 4) Batch pricing, 50% off the share that can wait up to 24 hours.
+  // 6) Batch pricing, 50% off the share that can wait up to 24 hours.
   step("batch", "Batch pricing",
-    ((1 - easy) * monthlyCost(w, recommended, { cacheShare: w.repeatedPrefixShare }) +
-     easy * monthlyCost(w, routedModel, { cacheShare: w.repeatedPrefixShare })) *
+    ((1 - easy) * monthlyCost(wEff, recommended, { cacheShare: w.repeatedPrefixShare }) +
+     easy * monthlyCost(wEff, routedModel, { cacheShare: w.repeatedPrefixShare })) *
     (1 - 0.5 * w.batchableShare),
     `${Math.round(w.batchableShare * 100)}% of requests can wait up to 24h and qualify for 50% batch pricing.`);
 
-  // 5) Meterline capacity discount. Flat 20% off list, stated openly in the report.
+  // 7) Meterline capacity discount. Flat 20% off list, stated openly in the report.
   step("meterline", "Meterline committed capacity", cost * 0.8,
     "Flat 20% off list price for committed monthly capacity through Meterline.");
 
   const top3 = MODELS.filter((m) => m.tier >= needTier)
-    .map((model) => ({ model, monthly: monthlyCost(w, model) }))
+    .map((model) => ({ model, monthly: monthlyCost(wEff, model) }))
     .sort((a, b) => a.monthly - b.monthly).slice(0, 3);
 
   const reason = recommended.id === currentModel.id
     ? `You are already on the cheapest model that meets your quality bar (${currentModel.name}); the savings here come from caching, batching and routing.`
     : `Switching ${currentModel.name} to ${recommended.name} keeps your "${w.quality}" quality bar and cuts this line's list cost before any other lever.`;
 
-  return { workload: w, current, optimised: cost, saving: current - cost, recommended, reason, levers, top3 };
+  return { workload: w, current, optimised: cost, saving: current - cost, recommended, reason, levers, hidden, top3 };
 }
 
 export function analyse(workloads: Workload[]): Report {

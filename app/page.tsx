@@ -9,14 +9,15 @@ import { encodeShare } from "@/lib/share";
 const uid = () => `w${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 const blank = (): Workload => ({ id: uid(), label: "Support chatbot", modelId: "claude-sonnet-5-5",
   requestsPerMonth: 500000, avgInputTokens: 3000, avgOutputTokens: 600, taskType: "chat",
-  quality: "high", repeatedPrefixShare: 0.6, batchableShare: 0.1 });
+  quality: "high", repeatedPrefixShare: 0.6, batchableShare: 0.1,
+  systemPromptTokens: 1200, historyTokens: 1200, retryRate: 0.08 });
 
 const PRESETS: { name: string; lines: Partial<Workload>[] }[] = [
-  { name: "Support chatbot", lines: [{ label: "Support chatbot", modelId: "claude-sonnet-5-5", requestsPerMonth: 500000, avgInputTokens: 3000, avgOutputTokens: 600, taskType: "chat", quality: "high", repeatedPrefixShare: 0.6, batchableShare: 0.1 }] },
-  { name: "Coding agent", lines: [{ label: "Coding agent", modelId: "claude-opus-5-5", requestsPerMonth: 120000, avgInputTokens: 25000, avgOutputTokens: 4000, taskType: "coding", quality: "frontier", repeatedPrefixShare: 0.7, batchableShare: 0.2 }] },
+  { name: "Support chatbot", lines: [{ label: "Support chatbot", modelId: "claude-sonnet-5-5", requestsPerMonth: 500000, avgInputTokens: 3000, avgOutputTokens: 600, taskType: "chat", quality: "high", repeatedPrefixShare: 0.6, batchableShare: 0.1, systemPromptTokens: 1200, historyTokens: 1200, retryRate: 0.08 }] },
+  { name: "Coding agent", lines: [{ label: "Coding agent", modelId: "claude-opus-5-5", requestsPerMonth: 120000, avgInputTokens: 25000, avgOutputTokens: 4000, taskType: "coding", quality: "frontier", repeatedPrefixShare: 0.7, batchableShare: 0.2, systemPromptTokens: 8000, historyTokens: 12000, retryRate: 0.15 }] },
   { name: "RAG + nightly jobs", lines: [
-    { label: "Docs RAG search", modelId: "gpt-6-1-terra", requestsPerMonth: 800000, avgInputTokens: 6000, avgOutputTokens: 800, taskType: "rag", quality: "standard", repeatedPrefixShare: 0.4, batchableShare: 0 },
-    { label: "Nightly summarization", modelId: "gemini-3-8-flash", requestsPerMonth: 90000, avgInputTokens: 12000, avgOutputTokens: 1500, taskType: "summarization", quality: "standard", repeatedPrefixShare: 0.2, batchableShare: 0.9 }] },
+    { label: "Docs RAG search", modelId: "gpt-6-1-terra", requestsPerMonth: 800000, avgInputTokens: 6000, avgOutputTokens: 800, taskType: "rag", quality: "standard", repeatedPrefixShare: 0.4, batchableShare: 0, systemPromptTokens: 800, historyTokens: 500, retryRate: 0.05 },
+    { label: "Nightly summarization", modelId: "gemini-3-8-flash", requestsPerMonth: 90000, avgInputTokens: 12000, avgOutputTokens: 1500, taskType: "summarization", quality: "standard", repeatedPrefixShare: 0.2, batchableShare: 0.9, systemPromptTokens: 300, historyTokens: 0, retryRate: 0.1 }] },
 ];
 
 export default function Home() {
@@ -94,7 +95,7 @@ export default function Home() {
       <nav><div className="logo">Meter<span>line</span></div><span className="pill">Free · No login · Prices checked 15 Dec 2026</span></nav>
       <h1>Your LLM bill is too high. <em>See by how much.</em></h1>
       <p className="sub">Describe your workload in plain English, or enter it below. Meterline prices it across
-        18 models from 6 providers and shows exactly what routing, caching, batching and a cheaper model would save — with the math shown, no black box.</p>
+        18 models from 6 providers and shows exactly what history trimming, fewer retries, routing, caching, batching and a cheaper model would save — with the math shown, no black box.</p>
 
       <section className="card" aria-label="Describe your workload">
         <h2 style={{ marginTop: 0 }}>1 · Describe it in plain English</h2>
@@ -149,7 +150,18 @@ export default function Home() {
               <div><label>Can wait 24h (batch): {Math.round(w.batchableShare * 100)}%</label>
                 <input type="range" min={0} max={100} value={w.batchableShare * 100}
                   onChange={(e) => set(w.id, { batchableShare: Number(e.target.value) / 100 })} /></div>
+              <div><label>System prompt tokens / request</label>
+                <input type="number" min={0} value={w.systemPromptTokens ?? 0}
+                  onChange={(e) => set(w.id, { systemPromptTokens: Number(e.target.value) })} /></div>
+              <div><label>History tokens resent / request</label>
+                <input type="number" min={0} value={w.historyTokens ?? 0}
+                  onChange={(e) => set(w.id, { historyTokens: Number(e.target.value) })} /></div>
+              <div><label>Retry rate: {Math.round((w.retryRate ?? 0) * 100)} per 100 requests</label>
+                <input type="range" min={0} max={50} value={(w.retryRate ?? 0) * 100}
+                  onChange={(e) => set(w.id, { retryRate: Number(e.target.value) / 100 })} /></div>
             </div>
+            <p className="muted small" style={{ marginTop: 8 }}>Hidden costs: system prompt and history tokens are part of
+              your avg input tokens, resent on every request. Retries are extra paid calls on top.</p>
           </div>
         ))}
         <div className="row">
@@ -193,6 +205,16 @@ export default function Home() {
               <strong>{l.workload.label}</strong>
               <span>{fmtUSD(l.current)} → <strong className="green">{fmtUSD(l.optimised)}/mo</strong></span></div>
             <p style={{ margin: "8px 0" }}>{l.reason}</p>
+            {(l.hidden.systemMonthly > 0 || l.hidden.historyMonthly > 0 || l.hidden.retryMonthly > 0) && (
+              <table><thead><tr><th>Hidden costs in this line today</th><th>Cost/mo</th></tr></thead>
+                <tbody>
+                  <tr><td>System prompt resent every request ({l.hidden.systemTokens.toLocaleString()} tokens)</td>
+                    <td>{fmtUSD(l.hidden.systemMonthly)}</td></tr>
+                  <tr><td>Chat history resent every turn ({l.hidden.historyTokens.toLocaleString()} tokens)</td>
+                    <td>{fmtUSD(l.hidden.historyMonthly)}</td></tr>
+                  <tr><td>Failed / retried calls ({Math.round(l.hidden.retryRate * 100)} per 100 requests)</td>
+                    <td>{fmtUSD(l.hidden.retryMonthly)}</td></tr>
+                </tbody></table>)}
             <table><thead><tr><th>Cheapest models meeting your quality bar</th><th>List cost/mo</th></tr></thead>
               <tbody>{l.top3.map((t) => <tr key={t.model.id}>
                 <td>{t.model.name} <span className="muted">({t.model.provider})</span>{t.model.id === l.recommended.id && <span className="tag">recommended</span>}</td>

@@ -29,7 +29,11 @@
 - Hours worked: 1
 - Shipped today: UI redesign in a Vercel/Geist style — pure black background,
   white text, hairline gray borders, white primary buttons, faint grid.
-  CSS only; no feature or math changes.
+  CSS only. Then a hidden-costs feature: system prompt, resent chat history
+  and retry waste priced per line, with history-trimming and retry-reduction
+  levers (assumptions stated: 70% history cut, retry rate halved). Tests 19/19.
+  This came from reading what developers complain about publicly, not from the
+  customer conversations, which are still not done and not invented.
 - Learned: A plain black-and-white theme reads more "developer tool" than
   the earlier colourful gradients, and it is mostly a token swap.
 - Stuck on: Customer conversations and real screenshots still pending.

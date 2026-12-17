@@ -2,7 +2,7 @@
 
 Meterline checks what you're overpaying for AI API calls. Describe your workload in
 plain English (or just fill the form) and it prices the same work across 18 models,
-then shows what routing, caching, batching or a cheaper model would actually save.
+then shows what history trimming, fewer retries, routing, caching, batching or a cheaper model would actually save.
 Every number comes with the math behind it.
 
 I built this for the Credex Web Development Intern assignment. Meterline is the
@@ -30,8 +30,15 @@ the answers need to be, and what share of your prompt repeats or can wait a day 
 batch pricing. It remembers what you typed if you reload. There are presets and CSV
 import too, mostly because typing token counts by hand gets old fast.
 
-The savings math is plain deterministic code, no LLM anywhere near it. Routing,
-downgrading, prompt caching, batch pricing and Meterline's flat 20% capacity
+It also prices the hidden costs people miss: the system prompt resent on every
+call, chat history resent every turn, and failed calls that still bill. Each line
+shows what those three cost today. History trimming (summarise old turns, assumed
+70% fewer history tokens) and retry reduction (assumed halved, not removed) are
+levers of their own, with the assumptions stated in the report.
+
+The savings math is plain deterministic code, no LLM anywhere near it. History
+trimming, retry reduction, routing, downgrading, prompt caching, batch pricing
+and Meterline's flat 20% capacity
 discount get applied one after another to whatever cost is left, so the same dollar
 can't be "saved" twice. There's a test that locks that in. Each line explains itself
 in one sentence and shows the top 3 models for that workload.
@@ -51,7 +58,7 @@ image is generated per link.
 npm install
 cp .env.example .env.local   # optional, the app runs with none of these set
 npm run dev
-npm test                     # 15 tests
+npm test                     # 19 tests
 ```
 
 Env vars: `GEMINI_API_KEY` for the real LLM intake, `BLOB_READ_WRITE_TOKEN` for
@@ -72,11 +79,10 @@ lead storage, `RESEND_API_KEY` + `LEAD_FROM_EMAIL` for the report email, and
    conversions. It also builds the price-drop list, which is worth more.
 6. Plain CSS, no framework. Smaller bundle, faster on phones, fewer things to break.
 
-## Where things actually stand (16 Dec 2026)
+## Where things actually stand (17 Dec 2026)
 
-- Gemini key is now set on Vercel production. I'm verifying the live intake end to
-  end; until that check passes, treat the labelled offline parser as the fallback
-  you might still see.
+- Gemini intake verified live on production (17 Dec): a plain-English description
+  parsed through the real LLM path. The labelled offline parser stays as fallback.
 - Blob storage is linked and a test lead landed in it, so email capture really
   stores now.
 - The images above are still summary cards. Real screenshots are pending.
