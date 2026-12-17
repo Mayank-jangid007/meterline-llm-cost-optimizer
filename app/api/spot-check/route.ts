@@ -56,7 +56,10 @@ export async function POST(req: NextRequest) {
           headers: { "content-type": "application/json", "x-goog-api-key": key },
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { maxOutputTokens: SPOT_OUTPUT_TOKEN_CAP },
+            // Thinking tokens count against this budget on Flash models;
+            // 256 truncated the visible answer. Cost math still caps
+            // priced output at SPOT_OUTPUT_TOKEN_CAP.
+            generationConfig: { maxOutputTokens: 1024 },
           }),
           signal: AbortSignal.timeout(20000),
         },
