@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
             // priced output at SPOT_OUTPUT_TOKEN_CAP.
             generationConfig: { maxOutputTokens: 1024 },
           }),
-          signal: AbortSignal.timeout(20000),
+          signal: AbortSignal.timeout(12000),
         },
       );
       if (res.ok) {
