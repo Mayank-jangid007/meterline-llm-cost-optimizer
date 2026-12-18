@@ -58,11 +58,21 @@ Vercel Blob on the live deployment.
 **Tomorrow:** Real screenshots, customer conversations, final checks.
 
 ## Day 4 — 2026-12-18
-**Hours worked:** 0
-**Shipped today:** Nothing yet.
-**Learned:** -
-**Stuck on:** -
-**Tomorrow:** Buffer for fixes from reviewer-style testing.
+**Hours worked:** 2
+**Shipped today:** Reviewer-style audit of the live site against the brief
+PDF, then fixes from it. The intake and spot-check endpoints now retry once
+on a transient Gemini 429/5xx instead of dropping straight to the offline
+parser or a null sample answer — Gemini was returning 503s under load and
+the labelled fallback was doing more work than it should. MODEL_TIERS.md now
+lists the per-provider placement source for all 18 models, not just the
+per-task minimums. Tests still 24/24, typecheck clean.
+**Learned:** A fallback that fires too often stops being a safety net and
+starts being the product. One bounded retry, still inside the daily spend
+cap, is the difference.
+**Stuck on:** Demo video still to record. Supabase keys still not added, so
+leads store to Vercel Blob on the live deployment. Real screenshots of the
+live app now replace the summary cards in the README.
+**Tomorrow:** Day 5 commit, demo video, final live checks, submission prep.
 
 ## Day 5 — 2026-12-19
 **Hours worked:** 0

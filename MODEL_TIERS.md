@@ -42,3 +42,22 @@ table up as measured. The UI says "meets your quality bar", never "same
 quality", and the retro calls this heuristic the main modelling risk,
 because it is. Real user evals would replace it; that is what the customer
 conversations are for.
+
+## Per-provider placement sources
+
+Each provider's flagship / mid / small placement follows that provider's own
+model line-up and pricing page (checked 2026-12-15, full price table in
+PRICING_SOURCES.md):
+
+- OpenAI (GPT-6 Astra / GPT-6.1 Terra / GPT-6 Luna): https://openai.com/api/pricing/
+- Anthropic (Claude Opus 5.5 / Sonnet 5.5 / Haiku 5.5): https://docs.claude.com/en/docs/about-claude/pricing
+- Google Gemini (Gemini 4 Argon / 3.8 Flash / 3.5 Flash-Lite): https://ai.google.dev/gemini-api/docs/pricing
+- Mistral (Large 4 / Medium 3.5 / Small 4): https://mistral.ai/pricing
+- DeepSeek (V4 Pro / V4.1 Flash / V4.1 Flash off-peak): https://api-docs.deepseek.com/quick_start/pricing
+- Open-weight on Groq (Llama 4 Maverick / GPT-OSS 120B / Llama 4 Scout): https://groq.com/pricing
+
+Cross-provider tier equality (for example, treating GPT-6.1 Terra and Claude
+Sonnet 5.5 as the same tier) is judgment, cross-checked against LMArena for
+chat preference and SWE-bench for coding, both checked 2026-12-17. No public
+benchmark ranks all 18 models on all six task types, so that part is stated
+as judgment rather than dressed up as measurement.

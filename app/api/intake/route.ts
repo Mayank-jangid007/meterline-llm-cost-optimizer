@@ -32,6 +32,10 @@ export async function POST(req: NextRequest) {
   const capReached = daySpend.usd >= CAP;
 
   if (key && !capReached) {
+    // Gemini returns transient 503s under load. One retry after a short
+    // pause turns most of those into a real LLM answer instead of the
+    // offline parser; the daily cap still bounds total spend.
+    for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const model = process.env.GEMINI_MODEL ?? "gemini-3.8-flash";
       const res = await fetch(
@@ -53,9 +57,12 @@ export async function POST(req: NextRequest) {
       } else {
         // Log the status only. Never the key, never the request body.
         console.error(`intake: Gemini HTTP ${res.status}`);
+        if (res.status !== 429 && res.status < 500) break;
       }
     } catch (err) {
       console.error("intake: Gemini call failed", err instanceof Error ? err.name : "unknown");
+    }
+    if (attempt === 0) await new Promise((r) => setTimeout(r, 1500));
     }
     // Key present and cap not reached, but the call failed: say that,
     // do not claim the daily budget was reached.

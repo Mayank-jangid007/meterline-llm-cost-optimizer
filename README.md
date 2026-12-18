@@ -13,9 +13,8 @@ fictional company from the brief.
 
 ![Home](docs/screenshot-1.png)
 ![Savings report](docs/screenshot-2.png)
-![Honest verdict](docs/screenshot-3.png)
-*These are summary cards made from a real report, not device screenshots. Real ones
-go in before the final submission.*
+![Shared report](docs/screenshot-3.png)
+*Real screenshots of the live app, taken 18 Dec 2026 (Support chatbot preset).*
 
 ## What it does
 
@@ -97,7 +96,7 @@ Env vars: `GEMINI_API_KEY` for the real LLM intake, `SUPABASE_URL` +
    conversions. It also builds the price-drop list, which is worth more.
 6. Plain CSS, no framework. Smaller bundle, faster on phones, fewer things to break.
 
-## Where things actually stand (17 Dec 2026)
+## Where things actually stand (18 Dec 2026)
 
 - Gemini intake verified live on production (17 Dec): a plain-English description
   parsed through the real LLM path. The labelled offline parser stays as fallback.
@@ -108,7 +107,9 @@ Env vars: `GEMINI_API_KEY` for the real LLM intake, `SUPABASE_URL` +
 - Docs audited against the brief on 17 Dec: RETRO answers the brief's five
   questions, BUILD_LOG uses the brief's exact format, PROMPTS carries the full
   prompt, MODEL_TIERS has per-task sources.
-- The images above are still summary cards. Real screenshots are pending.
+- Real screenshots of the live app replaced the summary cards on 18 Dec.
+- Intake and spot-check now retry once on a transient Gemini 429/5xx instead
+  of dropping straight to the offline parser or a null sample answer.
 - Demo video and the 3 customer conversations are still to do. Not invented, just
   not done yet.
 

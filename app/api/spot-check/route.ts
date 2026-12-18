@@ -47,6 +47,8 @@ export async function POST(req: NextRequest) {
   let answer: string | null = null;
   let note = "Live sample unavailable on this deployment; costs below use an assumed 256-token answer.";
   if (key && daySpend.usd < CAP) {
+    // One retry on a transient Gemini failure, same caps as before.
+    for (let attempt = 0; attempt < 2 && !answer; attempt++) {
     try {
       const model = process.env.GEMINI_MODEL ?? "gemini-3.8-flash";
       // Race the fetch against a hard timer: a hanging upstream must
@@ -86,6 +88,8 @@ export async function POST(req: NextRequest) {
     } catch (err) {
       console.error("spot-check: Gemini call failed", err instanceof Error ? err.name : "unknown");
       note = "Live sample failed just now; costs below use an assumed 256-token answer.";
+    }
+    if (!answer && attempt === 0) await new Promise((r) => setTimeout(r, 1500));
     }
   } else if (key) {
     note = "Daily spot-check budget reached; costs below use an assumed 256-token answer.";
