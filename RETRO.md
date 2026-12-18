@@ -33,11 +33,11 @@ I started with Vercel Blob because it was one linked store and no schema, and
 it does work: a test lead landed in it. Re-reading the brief, the listed
 backends are Supabase, Firebase, Cloudflare D1, Neon or my own Postgres, and
 Blob is not one of them. A reviewer checking the brief line by line would flag
-that, and they would be right. So the leads endpoint now prefers a Supabase
-table through PostgREST when `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`
-are configured, with Blob as the fallback until those keys exist on the
-deployment. I have kept the README honest about which one is live today
-rather than claiming the migration is done before the keys are in.
+that, and they would be right. So I moved lead storage to a Supabase
+Postgres table through PostgREST, created the project and table with row
+level security on, put the keys on the deployment, and verified a test lead
+landing in the table from the live API on 18 Dec. The Blob fallback is gone
+from the code, not just demoted.
 
 ## 3. How did your intake prompt evolve? Show one input that broke an early version.
 

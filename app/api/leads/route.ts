@@ -1,7 +1,7 @@
-// POST /api/leads: stores the lead in Supabase Postgres when configured
-// (SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY, via PostgREST, no SDK), else
-// in Vercel Blob. If neither is configured the lead only gets logged
-// server-side and the response says so. No fake success. Resend optional.
+// POST /api/leads: stores the lead in Supabase Postgres
+// (SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY, via PostgREST, no SDK).
+// If Supabase is not configured the lead only gets logged server-side
+// and the response says so. No fake success. Resend optional.
 import { NextRequest, NextResponse } from "next/server";
 
 const hits = new Map<string, number[]>();
@@ -48,14 +48,6 @@ export async function POST(req: NextRequest) {
       if (r.ok) stored = "supabase";
       else console.error("supabase store failed", r.status);
     } catch (e) { console.error("supabase store failed", e); }
-  }
-  if (stored === "log" && process.env.BLOB_READ_WRITE_TOKEN) {
-    try {
-      const { put } = await import("@vercel/blob");
-      await put(`leads/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.json`,
-        JSON.stringify(lead), { access: "private", contentType: "application/json" });
-      stored = "blob";
-    } catch (e) { console.error("blob store failed", e); }
   }
   if (stored === "log") console.log("LEAD", JSON.stringify(lead));
 

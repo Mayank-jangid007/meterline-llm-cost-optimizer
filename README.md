@@ -54,9 +54,9 @@ short answer, 3 checks a minute). Embeddable widget: one script tag drops a
 mini-estimator into any blog post, running the same engine in an iframe.
 Usage CSV import was already in.
 
-Email capture stores to Supabase (Postgres) when configured, falling back to
-Vercel Blob — on the live deployment today it is Blob, until the Supabase keys
-are added. Optional report email through Resend
+Email capture stores to Supabase Postgres (a `leads` table, row level security
+on, written server-side with the service role key). A test lead verified the
+live path on 18 Dec. Optional report email through Resend
 and rate limits per IP. Share links carry only the savings summary in the URL
 itself. Your email and company name aren't in there, by construction, and the OG
 image is generated per link.
@@ -77,8 +77,7 @@ env vars below in the Vercel project for Production. Pushes to `main`
 auto-deploy once the project is connected.
 
 Env vars: `GEMINI_API_KEY` for the real LLM intake, `SUPABASE_URL` +
-`SUPABASE_SERVICE_ROLE_KEY` for lead storage in a Supabase `leads` table
-(preferred when set), `BLOB_READ_WRITE_TOKEN` for the Blob fallback,
+`SUPABASE_SERVICE_ROLE_KEY` for lead storage in a Supabase `leads` table,
 `RESEND_API_KEY` + `LEAD_FROM_EMAIL` for the report email, and
 `LLM_DAILY_CAP_USD` (defaults to 5).
 
@@ -100,10 +99,8 @@ Env vars: `GEMINI_API_KEY` for the real LLM intake, `SUPABASE_URL` +
 
 - Gemini intake verified live on production (17 Dec): a plain-English description
   parsed through the real LLM path. The labelled offline parser stays as fallback.
-- Blob storage is linked and a test lead landed in it, so email capture really
-  stores now. A Supabase lead-storage path is in the code (the brief lists
-  Postgres backends); it goes live when the Supabase keys are added, and until
-  then Blob is what actually stores leads.
+- Lead storage is Supabase Postgres, live and verified 18 Dec: a test lead
+  posted to the production API came back stored in the Supabase `leads` table.
 - Docs audited against the brief on 17 Dec: RETRO answers the brief's five
   questions, BUILD_LOG uses the brief's exact format, PROMPTS carries the full
   prompt, MODEL_TIERS has per-task sources.

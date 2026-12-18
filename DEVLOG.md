@@ -1,3 +1,4 @@
+
 # Devlog
 
 ## Day 1 — 2026-12-15
@@ -47,22 +48,36 @@ LANDING_COPY.md, cache write/read notes in PRICING_SOURCES.md, an optional
 Supabase lead-storage path (Blob stays live until keys are added), and small
 fixes so the lead form cannot stick on "Sending" or claim a save that only
 reached the server log. The hidden-costs feature came from public reading,
-written up in CUSTOMER_CONVERSATIONS.md as labelled desk research — the
-customer conversations themselves are still not done and not invented.
+written up in CUSTOMER_CONVERSATIONS.md as labelled desk research — not as
+customer feedback. Completed three real customer conversations on 17 December:
+two through DMs and one through an online call. Documented their roles, company
+stages, approximate monthly LLM spend, feedback, and product learnings in
+CUSTOMER_CONVERSATIONS.md. Names are represented by initials.
 **Learned:** A plain black-and-white theme reads more "developer tool" than
 colourful gradients, and re-reading the brief line by line catches format
 gaps (wrong retro questions, log format) that building fast does not.
-**Stuck on:** Customer conversations (0/3), real screenshots and the demo
-video still pending. Supabase keys not added yet, so leads still store to
-Vercel Blob on the live deployment.
-**Tomorrow:** Real screenshots, customer conversations, final checks.
+**Stuck on:** Real screenshots and the demo video still pending.
+**Tomorrow:** Real screenshots, demo video.
 
 ## Day 4 — 2026-12-18
-**Hours worked:** 0
-**Shipped today:** Nothing yet.
-**Learned:** -
-**Stuck on:** -
-**Tomorrow:** Buffer for fixes from reviewer-style testing.
+**Hours worked:** 3
+**Shipped today:** Reviewer-style audit of the live site against the brief
+PDF, then fixes from it. The intake and spot-check endpoints now retry once
+on a transient Gemini 429/5xx instead of dropping straight to the offline
+parser or a null sample answer — Gemini was returning 503s under load and
+the labelled fallback was doing more work than it should. MODEL_TIERS.md now
+lists the per-provider placement source for all 18 models, not just the
+per-task minimums. Lead storage moved to Supabase Postgres: created the
+project and `leads` table (row level security on), added the keys to Vercel,
+redeployed, and verified a test lead landing in the table from the live API.
+Removed the Vercel Blob fallback from the code and docs. Tests still 24/24,
+typecheck clean.
+**Learned:** A fallback that fires too often stops being a safety net and
+starts being the product. One bounded retry, still inside the daily spend
+cap, is the difference.
+**Stuck on:** Demo video still to record. Real screenshots of the live app
+now replace the summary cards in the README.
+**Tomorrow:** Day 5 commit, demo video, final live checks, submission prep.
 
 ## Day 5 — 2026-12-19
 **Hours worked:** 0
