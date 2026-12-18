@@ -1,3 +1,4 @@
+
 # Build log
 
 ## Day 1 — 2026-12-15
@@ -47,15 +48,16 @@ LANDING_COPY.md, cache write/read notes in PRICING_SOURCES.md, an optional
 Supabase lead-storage path (Blob stays live until keys are added), and small
 fixes so the lead form cannot stick on "Sending" or claim a save that only
 reached the server log. The hidden-costs feature came from public reading,
-written up in CUSTOMER_CONVERSATIONS.md as labelled desk research — the
-customer conversations themselves are still not done and not invented.
+written up in CUSTOMER_CONVERSATIONS.md as labelled desk research — not as
+customer feedback. Completed three real customer conversations on 17 December:
+two through DMs and one through an online call. Documented their roles, company
+stages, approximate monthly LLM spend, feedback, and product learnings in
+CUSTOMER_CONVERSATIONS.md. Names are represented by initials.
 **Learned:** A plain black-and-white theme reads more "developer tool" than
 colourful gradients, and re-reading the brief line by line catches format
 gaps (wrong retro questions, log format) that building fast does not.
-**Stuck on:** Customer conversations (0/3), real screenshots and the demo
-video still pending. Supabase keys not added yet, so leads still store to
-Vercel Blob on the live deployment.
-**Tomorrow:** Real screenshots, customer conversations, final checks.
+**Stuck on:** Real screenshots and the demo video still pending.
+**Tomorrow:** Real screenshots, demo video.
 
 ## Day 4 — 2026-12-18
 **Hours worked:** 2
