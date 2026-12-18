@@ -110,9 +110,8 @@ Env vars: `GEMINI_API_KEY` for the real LLM intake, `SUPABASE_URL` +
 - Real screenshots of the live app replaced the summary cards on 18 Dec.
 - Intake and spot-check now retry once on a transient Gemini 429/5xx instead
   of dropping straight to the offline parser or a null sample answer.
-- Demo video and the 3 customer conversations are still to do. Not invented, just
-  not done yet.
-
+- Completed three real customer conversations on 17 Dec 2026: two through DMs and one through an online call. Their     roles, company stages, approximate monthly LLM spend, feedback, and product learnings are documented in CUSTOMER_CONVERSATIONS.md. Names are represented by initials.
+- Demo video is still pending and will be added before submission.
 ## Docs
 
 ARCHITECTURE, BUILD_LOG, DEVLOG, RETRO, TESTS, PRICING_SOURCES, MODEL_TIERS,
