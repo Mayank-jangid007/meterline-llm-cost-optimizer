@@ -111,8 +111,8 @@ Env vars: `GEMINI_API_KEY` (+ optional `GEMINI_MODEL`) for the real LLM intake, 
 - Day 5 fix pass (19 Dec): share-page annual saving now matches the report
   card exactly (unrounded monthly x12 on both), negative inputs clamp to
   zero everywhere, Gemini timeout/retry tightened, tests 27/27. PageSpeed
-  mobile: Performance 100, Best Practices 100, SEO 100, Accessibility 84
-  before the label/contrast fixes in this same pass.
+  mobile after the label/contrast fixes: Performance 100, Accessibility
+  100, Best Practices 100, SEO 100 (19 Dec 2026).
 - Demo video is still pending and will be added before submission.
 ## Docs
 

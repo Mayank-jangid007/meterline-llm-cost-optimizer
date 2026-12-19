@@ -96,7 +96,8 @@ subheadline and FAQ questions as specified, screenshots rendering in the
 README, no secrets or EXPLAIN file in the repo. PageSpeed Insights mobile
 came back Performance 100, Accessibility 84, Best Practices 100, SEO 100, so
 every form control got a proper associated label and the low-contrast table
-headers and footer moved to the muted colour. The unused BLOB_ environment
+headers and footer moved to the muted colour; the re-run came back
+100 / 100 / 100 / 100. The unused BLOB_ environment
 variables were deleted from the Vercel project.
 **Learned:** Rounding is a display concern. The moment a rounded number is
 stored or shared, two pages start disagreeing about the same saving.
