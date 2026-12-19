@@ -80,11 +80,31 @@ now replace the summary cards in the README.
 **Tomorrow:** Day 5 commit, demo video, final live checks, submission prep.
 
 ## Day 5 — 2026-12-19
-**Hours worked:** 0
-**Shipped today:** Nothing yet.
-**Learned:** -
-**Stuck on:** -
-**Tomorrow:** Final polish and submission prep.
+**Hours worked:** 1
+**Shipped today:** Final fix pass before submission. The share page annual
+saving no longer drifts from the report card: share links now encode the
+unrounded monthly saving and both pages derive the yearly figure from
+unrounded monthly x12, rounding only for display. Negative inputs are
+clamped at zero in the form, the CSV import and the engine, so a typo can
+never produce negative costs. Gemini calls got a 20 second timeout and now
+retry only on fast HTTP 429/5xx failures, not after a timeout that already
+burned the full wait. Tests went from 24 to 27, covering the rounding and
+clamping fixes; typecheck and production build pass. Also a final audit
+against the brief: all 13 required markdowns plus CI present, RETRO / GTM /
+UNIT_ECONOMICS / METRICS inside their word limits, LANDING_COPY hero,
+subheadline and FAQ questions as specified, screenshots rendering in the
+README, no secrets or EXPLAIN file in the repo. PageSpeed Insights mobile
+came back Performance 100, Accessibility 84, Best Practices 100, SEO 100, so
+every form control got a proper associated label and the low-contrast table
+headers and footer moved to the muted colour. The unused BLOB_ environment
+variables were deleted from the Vercel project.
+**Learned:** Rounding is a display concern. The moment a rounded number is
+stored or shared, two pages start disagreeing about the same saving.
+**Stuck on:** Demo video still to record, and the report email still sends
+from Resend's onboarding address until a domain is verified. Gemini was
+also slow today, so the labelled offline parser and the null-sample
+spot-check path did real work during testing.
+**Tomorrow:** Day 6 log, record the demo video, submit before the deadline.
 
 ## Day 6 — 2026-12-20
 **Hours worked:** 0

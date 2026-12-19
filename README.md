@@ -67,7 +67,7 @@ image is generated per link.
 npm install
 cp .env.example .env.local   # optional, the app runs with none of these set
 npm run dev                  # http://localhost:3000
-npm test                     # 24 tests
+npm test                     # 27 tests
 npm run build                # production build
 ```
 
@@ -76,7 +76,7 @@ Next.js, no build settings to change), or run `npx vercel --prod`. Set the
 env vars below in the Vercel project for Production. Pushes to `main`
 auto-deploy once the project is connected.
 
-Env vars: `GEMINI_API_KEY` for the real LLM intake, `SUPABASE_URL` +
+Env vars: `GEMINI_API_KEY` (+ optional `GEMINI_MODEL`) for the real LLM intake, `SUPABASE_URL` +
 `SUPABASE_SERVICE_ROLE_KEY` for lead storage in a Supabase `leads` table,
 `RESEND_API_KEY` + `LEAD_FROM_EMAIL` for the report email, and
 `LLM_DAILY_CAP_USD` (defaults to 5).
@@ -95,7 +95,7 @@ Env vars: `GEMINI_API_KEY` for the real LLM intake, `SUPABASE_URL` +
    conversions. It also builds the price-drop list, which is worth more.
 6. Plain CSS, no framework. Smaller bundle, faster on phones, fewer things to break.
 
-## Where things actually stand (18 Dec 2026)
+## Where things actually stand (19 Dec 2026)
 
 - Gemini intake verified live on production (17 Dec): a plain-English description
   parsed through the real LLM path. The labelled offline parser stays as fallback.
@@ -108,6 +108,11 @@ Env vars: `GEMINI_API_KEY` for the real LLM intake, `SUPABASE_URL` +
 - Intake and spot-check now retry once on a transient Gemini 429/5xx instead
   of dropping straight to the offline parser or a null sample answer.
 - Completed three real customer conversations on 17 Dec 2026: two through DMs and one through an online call. Their     roles, company stages, approximate monthly LLM spend, feedback, and product learnings are documented in CUSTOMER_CONVERSATIONS.md. Names are represented by initials.
+- Day 5 fix pass (19 Dec): share-page annual saving now matches the report
+  card exactly (unrounded monthly x12 on both), negative inputs clamp to
+  zero everywhere, Gemini timeout/retry tightened, tests 27/27. PageSpeed
+  mobile: Performance 100, Best Practices 100, SEO 100, Accessibility 84
+  before the label/contrast fixes in this same pass.
 - Demo video is still pending and will be added before submission.
 ## Docs
 

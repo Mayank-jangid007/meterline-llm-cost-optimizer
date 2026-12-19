@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
             // Thinking tokens count against the output budget on current
             // Flash models; 800 was small enough to truncate the JSON.
             generationConfig: { responseMimeType: "application/json", maxOutputTokens: 4096 } }),
-          signal: AbortSignal.timeout(15000) });
+          signal: AbortSignal.timeout(20000) });
       if (res.ok) {
         const data = await res.json();
         const parts = data?.candidates?.[0]?.content?.parts ?? [];
@@ -61,6 +61,10 @@ export async function POST(req: NextRequest) {
       }
     } catch (err) {
       console.error("intake: Gemini call failed", err instanceof Error ? err.name : "unknown");
+      // A timeout already burned the full wait; retrying it just doubles
+      // the user's wait for the same slow upstream. HTTP 429/5xx above
+      // still retry once, those come back fast.
+      break;
     }
     if (attempt === 0) await new Promise((r) => setTimeout(r, 1500));
     }

@@ -37,7 +37,7 @@ shares. Two fewer moving parts.
 ## Keeping the LLM cheap and bounded
 
 The LLM only parses intake text. That's it. Input is capped at 2,000 characters,
-output at 800 tokens, 15 second timeout, 10 calls a minute per IP, and a hard
+output budget 4,096 tokens (thinking tokens count against it), 20 second timeout, 10 calls a minute per IP, and a hard
 daily cap (`LLM_DAILY_CAP_USD`, default $5). Hit the cap and the rule parser takes
 over, so one visitor can't run up a bill. Keys live in server env vars only.
 

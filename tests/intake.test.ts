@@ -39,3 +39,11 @@ test("share link round-trips and carries no personal fields", () => {
   assert.ok(!JSON.stringify(d).includes("email"));
   assert.equal(decodeShare("!!!not-base64!!!"), null);
 });
+test("share annual saving uses unrounded monthly, matching the report card", async () => {
+  const { annualFromMonthly } = await import("../lib/share.ts");
+  const monthly = 6038.42; // fractional: rounded-first would give 6038*12
+  const d = decodeShare(encodeShare({ c: 6480.5, o: 442.08, s: monthly, p: 93.18, lines: [] }));
+  assert.equal(d?.s, monthly);
+  assert.equal(Math.round(annualFromMonthly(d!.s)), Math.round(monthly * 12));
+  assert.notEqual(Math.round(annualFromMonthly(d!.s)), Math.round(monthly) * 12);
+});

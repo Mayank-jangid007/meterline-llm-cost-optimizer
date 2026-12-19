@@ -60,8 +60,9 @@ const clampRetry = (r?: number) => Math.min(1, Math.max(0, r ?? 0));
 // System + history live inside avgInputTokens. Clamp so a typo in the form
 // can't claim more hidden tokens than the whole input.
 export function hiddenTokens(w: Workload) {
-  const system = Math.min(Math.max(0, w.systemPromptTokens ?? 0), w.avgInputTokens);
-  const history = Math.min(Math.max(0, w.historyTokens ?? 0), Math.max(0, w.avgInputTokens - system));
+  const avgIn = Math.max(0, w.avgInputTokens || 0);
+  const system = Math.min(Math.max(0, w.systemPromptTokens ?? 0), avgIn);
+  const history = Math.min(Math.max(0, w.historyTokens ?? 0), Math.max(0, avgIn - system));
   return { system, history };
 }
 
@@ -106,7 +107,7 @@ export function analyseLine(w: Workload): LineResult {
   // again and again. Summarising old turns instead of resending them whole
   // is assumed to cut 70% of those tokens. Assumption stated in the UI.
   const wTrim: Workload = { ...w,
-    avgInputTokens: w.avgInputTokens - 0.7 * hidden.historyTokens,
+    avgInputTokens: Math.max(0, (w.avgInputTokens || 0) - 0.7 * hidden.historyTokens),
     historyTokens: hidden.historyTokens * 0.3 };
   step("history", "History trimming", monthlyCost(wTrim, currentModel),
     hidden.historyTokens > 0
@@ -121,6 +122,8 @@ export function analyseLine(w: Workload): LineResult {
       ? `${Math.round(hidden.retryRate * 100)} retries per 100 requests cost ${fmtUSD(hidden.retryMonthly)}/mo. Halving that with validation and a retry cap saves the rest.`
       : "No retry rate entered, so no retry waste counted.");
 
+  const cacheShare = Math.min(1, Math.max(0, w.repeatedPrefixShare || 0));
+  const batchShare = Math.min(1, Math.max(0, w.batchableShare || 0));
   const recommended = cheapestMeeting(wEff, needTier);
   const routedModel = cheapestMeeting(wEff, 2); // easy requests can go small
 
@@ -137,19 +140,19 @@ export function analyseLine(w: Workload): LineResult {
   // 5) Caching, but only on the repeated part of the prompt. This is where
   // the system prompt saving lands: it repeats on every single call.
   step("caching", "Prompt caching",
-    (1 - easy) * monthlyCost(wEff, recommended, { cacheShare: w.repeatedPrefixShare }) +
-    easy * monthlyCost(wEff, routedModel, { cacheShare: w.repeatedPrefixShare }),
-    `${Math.round(w.repeatedPrefixShare * 100)}% of your input repeats every call, so it bills at the cached rate.` +
+    (1 - easy) * monthlyCost(wEff, recommended, { cacheShare }) +
+    easy * monthlyCost(wEff, routedModel, { cacheShare }),
+    `${Math.round(cacheShare * 100)}% of your input repeats every call, so it bills at the cached rate.` +
     (hidden.systemTokens > 0
       ? ` Your ${hidden.systemTokens.toLocaleString()}-token system prompt alone costs ${fmtUSD(hidden.systemMonthly)}/mo at full price.`
       : ""));
 
   // 6) Batch pricing, 50% off the share that can wait up to 24 hours.
   step("batch", "Batch pricing",
-    ((1 - easy) * monthlyCost(wEff, recommended, { cacheShare: w.repeatedPrefixShare }) +
-     easy * monthlyCost(wEff, routedModel, { cacheShare: w.repeatedPrefixShare })) *
-    (1 - 0.5 * w.batchableShare),
-    `${Math.round(w.batchableShare * 100)}% of requests can wait up to 24h and qualify for 50% batch pricing.`);
+    ((1 - easy) * monthlyCost(wEff, recommended, { cacheShare }) +
+     easy * monthlyCost(wEff, routedModel, { cacheShare })) *
+    (1 - 0.5 * batchShare),
+    `${Math.round(batchShare * 100)}% of requests can wait up to 24h and qualify for 50% batch pricing.`);
 
   // 7) Meterline capacity discount. Flat 20% off list, stated openly in the report.
   step("meterline", "Meterline committed capacity", cost * 0.8,

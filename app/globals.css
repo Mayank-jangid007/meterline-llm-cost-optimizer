@@ -61,7 +61,7 @@ input,select,textarea{
   border-radius:6px;padding:10px 12px;font-size:15px;font-family:inherit;
   transition:border-color .15s ease;
 }
-input::placeholder,textarea::placeholder{color:var(--faint)}
+input::placeholder,textarea::placeholder{color:#8a8a8a}
 input:hover,select:hover,textarea:hover{border-color:#444}
 input:focus,select:focus,textarea:focus{outline:none;border-color:#fff}
 input[type=range]{accent-color:#fff;padding:0;border:0;background:transparent}
@@ -91,7 +91,7 @@ button.small{padding:6px 14px;font-size:13px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th{
   text-align:left;padding:8px 6px;border-bottom:1px solid var(--line2);
-  color:var(--faint);font-weight:500;font-size:12px;
+  color:var(--muted);font-weight:500;font-size:12px;
   text-transform:uppercase;letter-spacing:.06em;
 }
 td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line)}
@@ -100,7 +100,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px}
 details summary:hover{color:#fff}
 .cta{border-color:#444;background:var(--panel2)}
 footer{
-  color:var(--faint);font-size:13px;margin-top:64px;
+  color:var(--muted);font-size:13px;margin-top:64px;
   border-top:1px solid var(--line);padding-top:24px;
 }
 @media(max-width:640px){

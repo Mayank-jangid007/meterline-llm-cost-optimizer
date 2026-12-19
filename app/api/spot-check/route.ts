@@ -66,11 +66,11 @@ export async function POST(req: NextRequest) {
             // priced output at SPOT_OUTPUT_TOKEN_CAP.
             generationConfig: { maxOutputTokens: 1024 },
           }),
-            signal: AbortSignal.timeout(12000),
+            signal: AbortSignal.timeout(20000),
           },
         ),
         new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("spot-check timeout")), 13000)),
+          setTimeout(() => reject(new Error("spot-check timeout")), 21000)),
       ]);
       if (res.ok) {
         const data = await res.json();
@@ -84,10 +84,14 @@ export async function POST(req: NextRequest) {
       } else {
         console.error(`spot-check: Gemini HTTP ${res.status}`);
         note = "Live sample failed just now; costs below use an assumed 256-token answer.";
+        if (res.status !== 429 && res.status < 500) break;
       }
     } catch (err) {
       console.error("spot-check: Gemini call failed", err instanceof Error ? err.name : "unknown");
       note = "Live sample failed just now; costs below use an assumed 256-token answer.";
+      // Timeout already burned the full wait; do not retry it and double
+      // the user's wait. Fast HTTP failures above still retry once.
+      break;
     }
     if (!answer && attempt === 0) await new Promise((r) => setTimeout(r, 1500));
     }

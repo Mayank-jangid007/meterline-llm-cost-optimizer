@@ -86,3 +86,22 @@ test("no hidden inputs means no hidden cost and old math unchanged", () => {
   assert.equal(l.hidden.systemMonthly + l.hidden.historyMonthly + l.hidden.retryMonthly, 0);
   assert.equal(l.levers.find((x) => x.key === "history")!.saving, 0);
 });
+test("negative inputs clamp to zero, never negative costs", () => {
+  const m = modelById("claude-sonnet-5-5");
+  assert.equal(monthlyCost(w({ requestsPerMonth: -500000 }), m), 0);
+  assert.equal(monthlyCost(w({ avgInputTokens: -3000, avgOutputTokens: -600 }), m), 0);
+  const l = analyseLine(w({ requestsPerMonth: -1, avgInputTokens: -3000,
+    systemPromptTokens: -1200, historyTokens: -1200, retryRate: -0.5,
+    repeatedPrefixShare: -1, batchableShare: -1 }));
+  assert.equal(l.current, 0);
+  assert.ok(l.optimised >= 0 && l.saving >= 0);
+  assert.equal(l.hidden.systemTokens + l.hidden.historyTokens, 0);
+  assert.ok(l.levers.every((x) => x.saving >= 0));
+});
+test("annual saving is unrounded monthly x12", () => {
+  const r = analyse([w({ systemPromptTokens: 1200, historyTokens: 1200, retryRate: 0.08 })]);
+  assert.equal(r.annualSaving, r.monthlySaving * 12);
+  // The old share page encoded the rounded monthly, so its annual figure
+  // could differ from the report card by up to $6. They must agree now.
+  assert.equal(Math.round(r.annualSaving), Math.round(r.monthlySaving * 12));
+});

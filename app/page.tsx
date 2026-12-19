@@ -46,13 +46,21 @@ export default function Home() {
   useEffect(() => { try { localStorage.setItem("meterline-lines", JSON.stringify(lines)); } catch {} }, [lines]);
 
   const report = useMemo(() => analyse(lines), [lines]);
-  const shareId = encodeShare({ c: Math.round(report.current), o: Math.round(report.optimised),
-    s: Math.round(report.monthlySaving), p: Math.round(report.savingPct),
-    lines: report.lines.map((l) => ({ label: l.workload.label, model: l.recommended.name, saving: Math.round(l.saving) })) });
+  // Encode unrounded figures; the share page rounds only for display and
+  // derives its annual saving from the same unrounded monthly x12.
+  const shareId = encodeShare({ c: report.current, o: report.optimised,
+    s: report.monthlySaving, p: report.savingPct,
+    lines: report.lines.map((l) => ({ label: l.workload.label, model: l.recommended.name, saving: l.saving })) });
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/r/${shareId}` : `/r/${shareId}`;
 
-  const set = (id: string, patch: Partial<Workload>) =>
+  const set = (id: string, patch: Partial<Workload>) => {
+    // Negative counts are typos, not workloads: clamp numeric fields at 0
+    // here too (the engine clamps again, so costs can never go negative).
+    for (const k of ["requestsPerMonth", "avgInputTokens", "avgOutputTokens",
+      "systemPromptTokens", "historyTokens"] as const)
+      if (typeof patch[k] === "number") patch[k] = Math.max(0, patch[k] as number);
     setLines((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch } : l)));
+  };
 
   async function runIntake() {
     setBusy(true); setIntakeNote("");
@@ -74,8 +82,9 @@ export default function Home() {
       const rows = t.trim().split("\n").slice(1).map((r) => r.split(",").map((c) => c.trim()));
       const imported = rows.filter((r) => r.length >= 4).map((r) => ({ ...blank(), id: uid(),
         label: r[0] || "Imported", modelId: MODELS.find((m) => m.name.toLowerCase() === (r[1] ?? "").toLowerCase())?.id ?? "claude-sonnet-5-5",
-        requestsPerMonth: Number(r[2]) || 100000, avgInputTokens: Number(r[3]) || 2000,
-        avgOutputTokens: Number(r[4]) || 500 }));
+        requestsPerMonth: Math.max(0, Number(r[2])) || 100000,
+        avgInputTokens: Math.max(0, Number(r[3])) || 2000,
+        avgOutputTokens: Math.max(0, Number(r[4])) || 500 }));
       if (imported.length) setLines(imported);
     });
   }
@@ -156,44 +165,44 @@ export default function Home() {
               {lines.length > 1 && <button className="ghost small" onClick={() => setLines(lines.filter((l) => l.id !== w.id))}>Remove</button>}
             </div>
             <div className="grid g3">
-              <div><label>Label</label><input value={w.label} onChange={(e) => set(w.id, { label: e.target.value })} /></div>
-              <div><label>Current model{w.inferred?.includes("modelId") && <span className="tag inferred">inferred</span>}</label>
-                <select value={w.modelId} onChange={(e) => set(w.id, { modelId: e.target.value })}>
+              <div><label htmlFor={`${w.id}-label`}>Label</label><input id={`${w.id}-label`} value={w.label} onChange={(e) => set(w.id, { label: e.target.value })} /></div>
+              <div><label htmlFor={`${w.id}-model`}>Current model{w.inferred?.includes("modelId") && <span className="tag inferred">inferred</span>}</label>
+                <select id={`${w.id}-model`} value={w.modelId} onChange={(e) => set(w.id, { modelId: e.target.value })}>
                   {PROVIDERS.map((p) => <optgroup key={p} label={p}>
                     {MODELS.filter((m) => m.provider === p).map((m) =>
                       <option key={m.id} value={m.id}>{m.name} — ${m.input}/${m.output} per 1M</option>)}
                   </optgroup>)}
                 </select></div>
-              <div><label>Task type</label>
-                <select value={w.taskType} onChange={(e) => set(w.id, { taskType: e.target.value as Workload["taskType"] })}>
+              <div><label htmlFor={`${w.id}-task`}>Task type</label>
+                <select id={`${w.id}-task`} value={w.taskType} onChange={(e) => set(w.id, { taskType: e.target.value as Workload["taskType"] })}>
                   {["chat", "coding", "rag", "classification", "summarization", "agents", "other"].map((t) => <option key={t}>{t}</option>)}
                 </select></div>
-              <div><label>Requests / month{w.inferred?.includes("requestsPerMonth") && <span className="tag inferred">inferred</span>}</label>
-                <input type="number" min={1} value={w.requestsPerMonth} onChange={(e) => set(w.id, { requestsPerMonth: Number(e.target.value) })} /></div>
-              <div><label>Avg input tokens{w.inferred?.includes("avgInputTokens") && <span className="tag inferred">inferred</span>}</label>
-                <input type="number" min={1} value={w.avgInputTokens} onChange={(e) => set(w.id, { avgInputTokens: Number(e.target.value) })} /></div>
-              <div><label>Avg output tokens{w.inferred?.includes("avgOutputTokens") && <span className="tag inferred">inferred</span>}</label>
-                <input type="number" min={1} value={w.avgOutputTokens} onChange={(e) => set(w.id, { avgOutputTokens: Number(e.target.value) })} /></div>
-              <div><label>Quality needed</label>
-                <select value={w.quality} onChange={(e) => set(w.id, { quality: e.target.value as Workload["quality"] })}>
+              <div><label htmlFor={`${w.id}-requests`}>Requests / month{w.inferred?.includes("requestsPerMonth") && <span className="tag inferred">inferred</span>}</label>
+                <input id={`${w.id}-requests`} type="number" min={1} value={w.requestsPerMonth} onChange={(e) => set(w.id, { requestsPerMonth: Number(e.target.value) })} /></div>
+              <div><label htmlFor={`${w.id}-input-tokens`}>Avg input tokens{w.inferred?.includes("avgInputTokens") && <span className="tag inferred">inferred</span>}</label>
+                <input id={`${w.id}-input-tokens`} type="number" min={1} value={w.avgInputTokens} onChange={(e) => set(w.id, { avgInputTokens: Number(e.target.value) })} /></div>
+              <div><label htmlFor={`${w.id}-output-tokens`}>Avg output tokens{w.inferred?.includes("avgOutputTokens") && <span className="tag inferred">inferred</span>}</label>
+                <input id={`${w.id}-output-tokens`} type="number" min={1} value={w.avgOutputTokens} onChange={(e) => set(w.id, { avgOutputTokens: Number(e.target.value) })} /></div>
+              <div><label htmlFor={`${w.id}-quality`}>Quality needed</label>
+                <select id={`${w.id}-quality`} value={w.quality} onChange={(e) => set(w.id, { quality: e.target.value as Workload["quality"] })}>
                   <option value="frontier">Frontier — best available</option>
                   <option value="high">High</option><option value="standard">Standard</option>
                   <option value="basic">Basic — simple tasks</option>
                 </select></div>
-              <div><label>Repeated prompt share: {Math.round(w.repeatedPrefixShare * 100)}%</label>
-                <input type="range" min={0} max={100} value={w.repeatedPrefixShare * 100}
+              <div><label htmlFor={`${w.id}-repeated`}>Repeated prompt share: {Math.round(w.repeatedPrefixShare * 100)}%</label>
+                <input id={`${w.id}-repeated`} type="range" min={0} max={100} value={w.repeatedPrefixShare * 100}
                   onChange={(e) => set(w.id, { repeatedPrefixShare: Number(e.target.value) / 100 })} /></div>
-              <div><label>Can wait 24h (batch): {Math.round(w.batchableShare * 100)}%</label>
-                <input type="range" min={0} max={100} value={w.batchableShare * 100}
+              <div><label htmlFor={`${w.id}-batch`}>Can wait 24h (batch): {Math.round(w.batchableShare * 100)}%</label>
+                <input id={`${w.id}-batch`} type="range" min={0} max={100} value={w.batchableShare * 100}
                   onChange={(e) => set(w.id, { batchableShare: Number(e.target.value) / 100 })} /></div>
-              <div><label>System prompt tokens / request</label>
-                <input type="number" min={0} value={w.systemPromptTokens ?? 0}
+              <div><label htmlFor={`${w.id}-system`}>System prompt tokens / request</label>
+                <input id={`${w.id}-system`} type="number" min={0} value={w.systemPromptTokens ?? 0}
                   onChange={(e) => set(w.id, { systemPromptTokens: Number(e.target.value) })} /></div>
-              <div><label>History tokens resent / request</label>
-                <input type="number" min={0} value={w.historyTokens ?? 0}
+              <div><label htmlFor={`${w.id}-history`}>History tokens resent / request</label>
+                <input id={`${w.id}-history`} type="number" min={0} value={w.historyTokens ?? 0}
                   onChange={(e) => set(w.id, { historyTokens: Number(e.target.value) })} /></div>
-              <div><label>Retry rate: {Math.round((w.retryRate ?? 0) * 100)} per 100 requests</label>
-                <input type="range" min={0} max={50} value={(w.retryRate ?? 0) * 100}
+              <div><label htmlFor={`${w.id}-retry`}>Retry rate: {Math.round((w.retryRate ?? 0) * 100)} per 100 requests</label>
+                <input id={`${w.id}-retry`} type="range" min={0} max={50} value={(w.retryRate ?? 0) * 100}
                   onChange={(e) => set(w.id, { retryRate: Number(e.target.value) / 100 })} /></div>
             </div>
             <p className="muted small" style={{ marginTop: 8 }}>Hidden costs: system prompt and history tokens are part of
@@ -279,11 +288,11 @@ export default function Home() {
         <div className="card">
           <strong>{report.verdict === "honest-small" ? "Get price-drop alerts" : "Email me this report"}</strong>
           <div className="grid g2">
-            <div><label>Email *</label><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" /></div>
-            <div><label>Company (optional)</label><input value={company} onChange={(e) => setCompany(e.target.value)} /></div>
-            <div><label>Role (optional)</label><input value={role} onChange={(e) => setRole(e.target.value)} /></div>
-            <div><label>Monthly AI spend</label>
-              <select value={band} onChange={(e) => setBand(e.target.value)}>
+            <div><label htmlFor="lead-email">Email *</label><input id="lead-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" /></div>
+            <div><label htmlFor="lead-company">Company (optional)</label><input id="lead-company" value={company} onChange={(e) => setCompany(e.target.value)} /></div>
+            <div><label htmlFor="lead-role">Role (optional)</label><input id="lead-role" value={role} onChange={(e) => setRole(e.target.value)} /></div>
+            <div><label htmlFor="lead-band">Monthly AI spend</label>
+              <select id="lead-band" value={band} onChange={(e) => setBand(e.target.value)}>
                 {["Under $1k/mo", "$1k–$10k/mo", "$10k–$50k/mo", "Over $50k/mo"].map((b) => <option key={b}>{b}</option>)}
               </select></div>
           </div>
