@@ -56,7 +56,8 @@ Usage CSV import was already in.
 
 Email capture stores to Supabase Postgres (a `leads` table, row level security
 on, written server-side with the service role key). A test lead verified the
-live path on 18 Dec. Optional report email through Resend
+live path on 18 Dec. Report email goes through Resend from the verified
+send.splitza.in domain (verified 19 Dec, test delivery confirmed).
 and rate limits per IP. Share links carry only the savings summary in the URL
 itself. Your email and company name aren't in there, by construction, and the OG
 image is generated per link.

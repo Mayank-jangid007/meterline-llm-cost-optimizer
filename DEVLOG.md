@@ -98,11 +98,14 @@ came back Performance 100, Accessibility 84, Best Practices 100, SEO 100, so
 every form control got a proper associated label and the low-contrast table
 headers and footer moved to the muted colour; the re-run came back
 100 / 100 / 100 / 100. The unused BLOB_ environment
-variables were deleted from the Vercel project.
+variables were deleted from the Vercel project. Later the same day
+send.splitza.in was verified in Resend (DKIM/SPF/DMARC records in Vercel
+DNS), LEAD_FROM_EMAIL now sends as reports@send.splitza.in, and a test
+report was delivered to a second inbox, so the email no longer only
+reaches my own address.
 **Learned:** Rounding is a display concern. The moment a rounded number is
 stored or shared, two pages start disagreeing about the same saving.
-**Stuck on:** Demo video still to record, and the report email still sends
-from Resend's onboarding address until a domain is verified. Gemini was
+**Stuck on:** Demo video still to record. Gemini was
 also slow today, so the labelled offline parser and the null-sample
 spot-check path did real work during testing.
 **Tomorrow:** Day 6 log, record the demo video, submit before the deadline.
